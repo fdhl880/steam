@@ -3,257 +3,184 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>HazeLens — Optical PM2.5 Air Quality Estimator</title>
+<title>HazeLens — Optical Air Quality Instrument</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --canvas: #F5F5F7;
-    --surface: #FFFFFF;
-    --surface-subtle: #FAFAFB;
-    --ink: #1C1C1E;
-    --ink-2: #3F3F46;
-    --muted: #71717A;
-    --line: rgba(15, 23, 42, 0.085);
-    --line-strong: rgba(15, 23, 42, 0.14);
+    --bg-top: #E9F2F9;
+    --bg-bot: #F7F8FA;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --muted: #64748B;
+    --hairline: rgba(15, 23, 42, 0.09);
+    --hairline-strong: rgba(15, 23, 42, 0.16);
+    --glass: rgba(255, 255, 255, 0.72);
+    --glass-strong: rgba(255, 255, 255, 0.88);
+    --accent: #0F766E;
+    --accent-soft: rgba(15, 118, 110, 0.10);
     --green: #15803D;
-    --green-soft: #ECFDF3;
     --amber: #B45309;
-    --amber-soft: #FFFBEB;
     --orange: #C2410C;
-    --orange-soft: #FFF7ED;
     --red: #B91C1C;
-    --red-soft: #FEF2F2;
     --purple: #6B21A8;
-    --purple-soft: #FAF5FF;
-    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 10px 28px -12px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.04);
-    --radius-xl: 22px;
-    --radius-lg: 16px;
-    --radius-md: 12px;
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-serif: "Instrument Serif", Georgia, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    background: var(--canvas);
+    min-height: 100%;
+    font-family: var(--font-sans);
     color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 54%, #F4F5F7 100%);
+    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    line-height: 1.45;
+    overflow-x: hidden;
   }
 
   .num { font-variant-numeric: tabular-nums; }
-  .mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .serif { font-family: var(--font-serif); }
   .good-txt { color: var(--green) !important; }
   .bad-txt { color: var(--red) !important; }
-  .warn-txt { color: var(--amber) !important; }
 
-  /* ---- Top Translucent Navigation Bar ---- */
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: rgba(255, 255, 255, 0.84);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-bottom: 1px solid var(--line);
-  }
-  .topbar-inner {
-    max-width: 1320px;
+  /* Subtle organic atmospheric ambient wash (changes gently with AQI) */
+  body.tier-0 { --bg-top: #E6F2FA; --bg-bot: #F6F9FC; }
+  body.tier-1 { --bg-top: #FAF3E5; --bg-bot: #FAF9F6; }
+  body.tier-2 { --bg-top: #FBECE4; --bg-bot: #FAF7F5; }
+  body.tier-3 { --bg-top: #F8E5E4; --bg-bot: #F9F5F5; }
+  body.tier-4 { --bg-top: #F0E6F7; --bg-bot: #F8F6FA; }
+
+  /* ---- Quiet Floating Editorial Navigation ---- */
+  .nav-wrap {
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 12px 24px;
+    padding: 20px 28px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 20px;
   }
   .brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 11px;
+    gap: 10px;
     text-decoration: none;
     color: var(--ink);
   }
-  .brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: #15803D;
+  .aperture-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #0F172A;
     display: grid;
     place-items: center;
-    box-shadow: 0 4px 12px rgba(21, 128, 61, 0.22);
     flex-shrink: 0;
   }
-  .brand-text strong {
-    display: block;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+  .brand-name {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
   }
-  .brand-text span {
-    display: block;
-    font-size: 11.5px;
-    color: var(--muted);
-    font-weight: 500;
-  }
-
-  .nav-tabs {
-    display: flex;
-    background: #EFEFF2;
-    padding: 3px;
-    border-radius: 12px;
-    border: 1px solid rgba(15, 23, 42, 0.05);
-    gap: 2px;
-  }
-  .nav-tab {
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-size: 13px;
+  .brand-tag {
+    font-size: 11px;
     font-weight: 600;
-    padding: 7px 14px;
-    border-radius: 9px;
-    cursor: pointer;
-    transition: all 0.16s ease;
-    white-space: nowrap;
-  }
-  .nav-tab:hover { color: var(--ink); }
-  .nav-tab.active {
-    background: var(--surface);
-    color: var(--ink);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    color: var(--muted);
+    padding-left: 10px;
+    border-left: 1px solid var(--hairline-strong);
   }
 
-  .top-actions {
+  .nav-links {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 26px;
   }
+  .nav-link {
+    position: relative;
+    background: none;
+    border: none;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 6px 2px;
+    cursor: pointer;
+    transition: color 0.16s ease;
+    white-space: nowrap;
+  }
+  .nav-link:hover { color: var(--ink); }
+  .nav-link.active { color: var(--ink); }
+  .nav-link.active::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  .nav-cta { display: flex; align-items: center; gap: 10px; }
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
-    border-radius: 11px;
+    font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
-    padding: 8px 14px;
+    border-radius: 999px;
+    padding: 9px 16px;
     cursor: pointer;
-    border: 1px solid transparent;
     text-decoration: none;
-    transition: all 0.16s ease;
+    border: 1px solid transparent;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
   }
-  .btn-primary {
-    background: var(--ink);
+  .btn:active { transform: scale(0.98); }
+  .btn-dark {
+    background: #0F172A;
     color: #FFFFFF;
   }
-  .btn-primary:hover { background: #2D2D30; transform: translateY(-0.5px); }
-  .btn-apk {
-    background: var(--green-soft);
-    color: var(--green);
-    border-color: rgba(21, 128, 61, 0.22);
-  }
-  .btn-apk:hover { background: #DCFCE7; }
-  .btn-ghost {
-    background: var(--surface);
+  .btn-dark:hover { background: #1E293B; }
+  .btn-outline {
+    background: rgba(255, 255, 255, 0.7);
     color: var(--ink);
-    border-color: var(--line-strong);
+    border-color: var(--hairline-strong);
+    backdrop-filter: blur(8px);
   }
-  .btn-ghost:hover { background: #F4F4F5; }
+  .btn-outline:hover { background: #FFFFFF; }
 
-  /* ---- Main Container ---- */
-  .shell {
-    max-width: 1320px;
+  /* ---- Main Layout ---- */
+  .container {
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 22px 24px 48px;
+    padding: 6px 28px 56px;
   }
   .view { display: none; }
   .view.active { display: block; }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-md);
-    padding: 20px;
-  }
-  .eyebrow {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  /* ---- Inspect Grid ---- */
-  .inspect-grid {
+  /* ---- HERO: Halide Viewfinder (Left) + Sculptural Air Readout (Right) ---- */
+  .hero-split {
     display: grid;
-    grid-template-columns: minmax(0, 1.32fr) minmax(350px, 0.92fr);
-    gap: 20px;
-    align-items: start;
-  }
-  .stack { display: flex; flex-direction: column; gap: 18px; }
-
-  /* ---- Viewer Stage ---- */
-  .stage-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-  }
-  .scene-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .source-tag {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--green-soft);
-    color: var(--green);
-    border: 1px solid rgba(21, 128, 61, 0.18);
-  }
-  .scene-title {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    color: var(--ink);
+    grid-template-columns: minmax(0, 1.48fr) minmax(350px, 0.92fr);
+    gap: 32px;
+    align-items: stretch;
   }
 
-  .ver-seg {
-    display: inline-flex;
-    background: #F0F0F3;
-    padding: 3px;
-    border-radius: 10px;
-    border: 1px solid rgba(15, 23, 42, 0.05);
-  }
-  .ver-btn {
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 700;
-    padding: 5px 11px;
-    border-radius: 7px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .ver-btn.active-v1 { background: var(--surface); color: var(--red); box-shadow: var(--shadow-sm); }
-  .ver-btn.active-v2 { background: var(--green); color: #FFFFFF; box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25); }
-
-  .canvas-frame {
+  /* Frameless Photographic Viewfinder */
+  .viewfinder {
     position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--radius-lg);
+    border-radius: 26px;
     overflow: hidden;
-    background: #111827;
-    border: 1px solid var(--line);
+    background: #0B1220;
+    aspect-ratio: 16 / 10.4;
+    box-shadow: 0 28px 60px -24px rgba(15, 23, 42, 0.34), 0 0 0 1px rgba(15, 23, 42, 0.08);
     user-select: none;
   }
-  .canvas-frame canvas {
+  .viewfinder canvas {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -261,521 +188,702 @@
     display: block;
     object-fit: cover;
   }
-  .split-overlay {
+
+  /* Delicate Camera Reticle Brackets (Leica/Halide vibe) */
+  .reticle-corner {
     position: absolute;
-    inset: 0;
+    width: 16px;
+    height: 16px;
+    border-color: rgba(255, 255, 255, 0.55);
+    border-style: solid;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .rc-tl { top: 18px; left: 18px; border-width: 1.5px 0 0 1.5px; }
+  .rc-tr { top: 18px; right: 18px; border-width: 1.5px 1.5px 0 0; }
+  .rc-bl { bottom: 66px; left: 18px; border-width: 0 0 1.5px 1.5px; }
+  .rc-br { bottom: 66px; right: 18px; border-width: 0 1.5px 1.5px 0; }
+
+  .vf-top {
+    position: absolute;
+    top: 16px;
+    left: 22px;
+    right: 22px;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
     pointer-events: none;
   }
-  .split-divider {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: rgba(255, 255, 255, 0.94);
-    box-shadow: 0 0 12px rgba(0, 0, 0, 0.45);
-    pointer-events: none;
-  }
-  .split-knob {
-    position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.96);
-    color: var(--ink);
-    display: grid;
-    place-items: center;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-    cursor: ew-resize;
+  .vf-chip {
     pointer-events: auto;
-    border: 1px solid rgba(15, 23, 42, 0.12);
-  }
-  .hud-pill {
-    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     font-size: 11.5px;
     font-weight: 600;
-    color: #FFFFFF;
-    background: rgba(17, 24, 39, 0.68);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.94);
+    background: rgba(11, 18, 32, 0.54);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 5px 11px;
+    border-radius: 999px;
+  }
+  .vf-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ADE80;
+  }
+
+  /* Split Scrubber */
+  .split-overlay { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .split-line {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1.5px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 16px rgba(0, 0, 0, 0.55);
+  }
+  .split-handle {
+    position: absolute;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0F172A;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    cursor: ew-resize;
+    pointer-events: auto;
+  }
+
+  /* Floating Smoked-Glass Bottom Camera Dock */
+  .vf-dock {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 14px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 16px;
+    background: rgba(11, 18, 32, 0.62);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .dock-group { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .dock-btn {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .dock-btn:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.10); }
+  .dock-btn.active {
+    background: #FFFFFF;
+    color: #0F172A;
+  }
+  .dock-ver {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.10);
+    padding: 2px;
+    border-radius: 10px;
+  }
+  .dock-vbtn {
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.72);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
     padding: 5px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    pointer-events: none;
-  }
-  .hud-tl { top: 12px; left: 12px; }
-  .hud-tr { top: 12px; right: 12px; }
-  .hud-br { bottom: 12px; right: 12px; }
-
-  .layer-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 13px;
-    flex-wrap: wrap;
-  }
-  .layer-pills { display: flex; gap: 6px; flex-wrap: wrap; }
-  .layer-pill {
-    border: 1px solid var(--line-strong);
-    background: var(--surface-subtle);
-    color: var(--ink-2);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 6px 12px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .layer-pill:hover { border-color: #A1A1AA; }
-  .layer-pill.active {
-    background: var(--ink);
-    color: #FFFFFF;
-    border-color: var(--ink);
-  }
-
-  .scene-note {
-    margin-top: 12px;
-    font-size: 12.5px;
-    color: var(--muted);
-    background: var(--surface-subtle);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 13px;
-  }
-
-  /* ---- Sliders ---- */
-  .controls-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-  .slider-block label {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--ink-2);
-    margin-bottom: 8px;
-  }
-  .slider-block label strong {
-    font-size: 13px;
-    color: var(--ink);
-  }
-  input[type="range"] {
-    width: 100%;
-    accent-color: var(--green);
-    cursor: pointer;
-    height: 6px;
-  }
-  .quick-chips {
-    display: flex;
-    gap: 6px;
-    margin-top: 8px;
-    flex-wrap: wrap;
-  }
-  .q-chip {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 7px;
-    border: 1px solid var(--line);
-    background: var(--surface-subtle);
-    color: var(--muted);
     cursor: pointer;
   }
-  .q-chip:hover { color: var(--ink); border-color: var(--line-strong); }
+  .dock-vbtn.v1-on { background: #EF4444; color: #FFFFFF; }
+  .dock-vbtn.v2-on { background: #22C55E; color: #052E16; }
 
-  /* ---- Preset Thumbnails ---- */
-  .preset-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 12px;
-  }
-  .preset-card {
+  /* ---- Right Column: Unboxed Sculptural Atmospheric Readout ---- */
+  .readout-col {
     display: flex;
     flex-direction: column;
-    text-align: left;
-    border: 1.5px solid var(--line);
-    background: var(--surface-subtle);
-    border-radius: 14px;
-    overflow: hidden;
-    cursor: pointer;
-    transition: all 0.16s ease;
-    padding: 0;
-  }
-  .preset-card:hover { border-color: #A1A1AA; transform: translateY(-1px); }
-  .preset-card.active {
-    border-color: var(--green);
-    background: var(--green-soft);
-    box-shadow: 0 4px 12px rgba(21, 128, 61, 0.12);
-  }
-  .preset-thumb {
-    width: 100%;
-    height: 68px;
-    object-fit: cover;
-    display: block;
-    background: #E4E4E7;
-  }
-  .preset-body { padding: 8px 10px 9px; }
-  .preset-kicker {
-    display: block;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    margin-bottom: 2px;
-  }
-  .preset-card.active .preset-kicker { color: var(--green); }
-  .preset-name {
-    display: block;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--ink);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .preset-sub {
-    display: block;
-    font-size: 10.5px;
-    color: var(--muted);
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* ---- Hero AQI Card (Right) ---- */
-  .hero-aqi {
-    position: relative;
-    overflow: hidden;
-  }
-  .hero-aqi-tint {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 5px;
-    background: var(--green);
-  }
-  .aqi-head {
-    display: flex;
     justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-top: 4px;
+    padding: 6px 2px;
   }
-  .status-pill {
+  .loc-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .loc-tag {
     display: inline-flex;
     align-items: center;
     gap: 7px;
     font-size: 12px;
     font-weight: 700;
-    padding: 5px 11px;
-    border-radius: 999px;
-    border: 1px solid transparent;
+    letter-spacing: 0.02em;
+    color: var(--ink-2);
   }
   .status-dot {
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .tier-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 12px;
     border-radius: 999px;
-    background: currentColor;
   }
 
-  .aqi-reading {
+  .hero-headline {
+    font-family: var(--font-serif);
+    font-size: 36px;
+    line-height: 1.06;
+    font-weight: 400;
+    color: var(--ink);
+    margin: 10px 0 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .big-reading {
     display: flex;
-    align-items: flex-end;
+    align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    margin: 12px 0 8px;
+    margin: 6px 0 10px;
   }
-  .aqi-number-wrap { display: flex; align-items: baseline; gap: 7px; }
-  .aqi-number {
-    font-size: 64px;
+  .pm-figure {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .pm-val {
+    font-size: 82px;
     font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 0.96;
+    line-height: 0.92;
+    letter-spacing: -0.05em;
     color: var(--ink);
   }
-  .aqi-unit {
-    font-size: 16px;
+  .pm-unit {
+    font-size: 17px;
     font-weight: 600;
     color: var(--muted);
   }
-  .who-box { text-align: right; }
-  .who-mult { font-size: 13px; font-weight: 700; }
-  .who-ref { font-size: 11px; color: var(--muted); }
+  .who-col { text-align: right; }
+  .who-num { font-size: 14px; font-weight: 700; }
+  .who-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 
-  .aqi-summary {
-    font-size: 13.5px;
-    color: var(--ink-2);
-    line-height: 1.5;
-    margin-bottom: 16px;
-  }
-
-  /* Apple Weather Continuous Spectrum Bar */
-  .spectrum-wrap { margin-bottom: 14px; }
-  .spectrum-track {
+  /* Seamless Apple Weather Gradient Spectrum */
+  .spectrum { margin: 8px 0 14px; }
+  .spectrum-bar {
     position: relative;
-    height: 9px;
+    height: 7px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #16A34A 0%, #84CC16 14%, #EAB308 28%, #F97316 55%, #DC2626 78%, #7E22CE 100%);
+    background: linear-gradient(90deg, #16A34A 0%, #84CC16 14%, #EAB308 30%, #F97316 56%, #DC2626 78%, #7E22CE 100%);
   }
   .spectrum-pin {
     position: absolute;
     top: 50%;
     transform: translate(-50%, -50%);
-    width: 17px;
-    height: 17px;
-    border-radius: 999px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
     background: #FFFFFF;
-    border: 3.5px solid var(--ink);
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    border: 3px solid #0F172A;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
   }
-  .spectrum-labels {
+  .spectrum-scale {
     display: flex;
     justify-content: space-between;
-    margin-top: 7px;
     font-size: 10.5px;
     font-weight: 600;
     color: var(--muted);
+    margin-top: 7px;
   }
 
-  .delta-banner {
+  .human-summary {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    margin-bottom: 14px;
+  }
+
+  /* Interactive v1 -> v2 Proof Strip (clickable!) */
+  .compare-strip {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--line);
-    font-size: 12px;
-    color: var(--ink-2);
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--hairline);
+    font-size: 12.5px;
+    cursor: pointer;
+    margin-bottom: 16px;
+    transition: background 0.15s ease;
   }
+  .compare-strip:hover { background: var(--glass-strong); }
 
-  /* ---- Nafas Health Guidance ---- */
-  .advice-list { margin-top: 12px; display: flex; flex-direction: column; }
-  .advice-item {
+  /* 3 Clean Unboxed Guidance Rows */
+  .guidance-block {
+    border-top: 1px solid var(--hairline);
+    padding-top: 12px;
     display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 11px 0;
-    border-bottom: 1px solid var(--line);
+    flex-direction: column;
+    gap: 10px;
   }
-  .advice-item:last-child { border-bottom: none; padding-bottom: 2px; }
-  .advice-icon {
-    width: 36px;
-    height: 36px;
+  .g-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .g-ico {
+    width: 34px;
+    height: 34px;
     border-radius: 10px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
   }
-  .advice-item strong {
+  .g-row strong {
     display: block;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--ink);
+    line-height: 1.25;
+  }
+  .g-row span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ---- BELOW HERO: Leica Calibration & Optical Telemetry Bar ---- */
+  .instrument-bar {
+    margin-top: 26px;
+    padding: 18px 22px;
+    border-radius: 22px;
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--hairline);
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 28px;
+    align-items: center;
+  }
+  .calib-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .calib-group label strong {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Custom Precision Hairline Range Input (ZERO ugly default green sliders!) */
+  input[type="range"].precision-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.14);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"].precision-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2.5px solid #0F172A;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    cursor: pointer;
+  }
+  .micro-presets {
+    display: flex;
+    gap: 6px;
+    margin-top: 9px;
+    flex-wrap: wrap;
+  }
+  .mp-btn {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 3px 9px;
+    cursor: pointer;
+  }
+  .mp-btn:hover { color: var(--ink); background: #FFFFFF; }
+
+  .telemetry-strip {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding-left: 24px;
+    border-left: 1px solid var(--hairline);
+  }
+  .tel-item span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
     margin-bottom: 2px;
   }
-  .advice-item p { font-size: 12.5px; color: var(--muted); line-height: 1.42; }
-
-  /* ---- Telemetry List ---- */
-  .kv-list { margin-top: 10px; }
-  .kv-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 12.5px;
+  .tel-item strong {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
   }
-  .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
-  .kv-row span { color: var(--muted); }
-  .kv-row strong { color: var(--ink); font-weight: 600; }
 
-  /* ---- Compare Lab View ---- */
-  .compare-head {
+  /* ---- Photographic Filmstrip Gallery (Apple Photos / Magazine Style!) ---- */
+  .filmstrip-head {
+    margin-top: 30px;
+    margin-bottom: 12px;
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .filmstrip-head h3 {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .filmstrip-head span { font-size: 12px; color: var(--muted); }
+
+  .filmstrip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .film-tile {
+    position: relative;
+    border: none;
+    padding: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    aspect-ratio: 16 / 7.2;
+    cursor: pointer;
+    background: #0F172A;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    text-align: left;
+  }
+  .film-tile:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16); }
+  .film-tile.active {
+    box-shadow: 0 0 0 2.5px #0F172A, 0 12px 26px rgba(15, 23, 42, 0.22);
+  }
+  .film-upload {
+    position: relative;
+    border: 1.5px dashed rgba(15, 23, 42, 0.20);
+    border-radius: 18px;
+    aspect-ratio: 16 / 7.2;
+    background: rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    cursor: pointer;
+    display: flex;
     align-items: center;
     gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
+    padding: 18px 22px;
+    text-align: left;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
   }
-  .compare-grid {
+  .film-upload:hover {
+    background: rgba(255, 255, 255, 0.90);
+    border-color: #0F172A;
+    transform: translateY(-2px);
+  }
+  .fu-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: #0F172A;
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .fu-text strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+  .fu-text span {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .film-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .film-grad {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15,23,42,0.04) 25%, rgba(11,18,32,0.82) 100%);
+  }
+  .film-meta {
+    position: absolute;
+    left: 11px;
+    right: 11px;
+    bottom: 9px;
+    color: #FFFFFF;
+  }
+  .film-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(6px);
+    margin-bottom: 4px;
+  }
+  .film-tile.active .film-badge { background: #22C55E; color: #052E16; }
+  .film-meta strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .film-meta small {
+    display: block;
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.78);
+    margin-top: 1px;
+  }
+
+  /* ---- VIEW 2: v1 vs v2 OPTICAL LAB ---- */
+  .lab-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .lab-title {
+    font-family: var(--font-serif);
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 400;
+  }
+  .lab-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 18px;
+    gap: 24px;
+  }
+  .lab-pane {
+    border-radius: 24px;
+    background: var(--glass-strong);
+    border: 1px solid var(--hairline);
+    overflow: hidden;
+    box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.16);
   }
   .lab-canvas {
     width: 100%;
     aspect-ratio: 16 / 10;
-    border-radius: 14px;
     display: block;
-    margin: 12px 0;
-    border: 1px solid var(--line);
+    background: #0F172A;
   }
-  .lab-metric {
+  .lab-body { padding: 20px 22px 22px; }
+  .lab-num-row {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    margin-bottom: 10px;
+    margin: 10px 0 8px;
   }
-  .lab-metric strong { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
+  .lab-big { font-size: 46px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
 
-  /* ---- Validation View ---- */
-  .kpi-row {
+  /* ---- VIEW 3: 48-SCENE SCIENTIFIC STUDY ---- */
+  .study-kpis {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 18px;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 24px 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 24px;
+    gap: 16px;
   }
-  .kpi-card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    padding: 16px 18px;
-    box-shadow: var(--shadow-sm);
-  }
-  .kpi-val {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    margin: 6px 0 3px;
-  }
-  .kpi-sub { font-size: 12px; color: var(--muted); }
+  .sk-item { padding: 0 18px; border-right: 1px solid var(--hairline); }
+  .sk-item:first-child { padding-left: 0; }
+  .sk-item:last-child { border-right: none; }
+  .sk-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .sk-val { font-size: 38px; font-weight: 800; letter-spacing: -0.04em; margin: 6px 0 4px; color: var(--green); }
+  .sk-sub { font-size: 12.5px; color: var(--ink-2); }
 
-  .val-table-wrap {
+  .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .f-pill {
+    border: 1px solid var(--hairline-strong);
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .f-pill.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; }
+
+  .table-frame {
+    border-radius: 20px;
+    background: var(--glass-strong);
+    border: 1px solid var(--hairline);
     overflow-x: auto;
-    margin-top: 12px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
   }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12.5px;
-  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   th {
     text-align: left;
-    padding: 10px 12px;
-    background: #F4F4F6;
-    color: var(--ink-2);
-    font-weight: 700;
-    border-bottom: 1px solid var(--line);
+    padding: 12px 14px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--hairline);
     white-space: nowrap;
   }
   td {
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--line);
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.05);
     color: var(--ink-2);
     white-space: nowrap;
   }
   tr:last-child td { border-bottom: none; }
 
-  /* ---- Native Android App Download View ---- */
-  .android-hero {
+  /* ---- VIEW 4: NATIVE ANDROID LAUNCH PAGE ---- */
+  .android-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
-    gap: 24px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    gap: 44px;
     align-items: center;
+    padding: 18px 0 8px;
   }
-  .android-title {
-    font-size: 32px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
-    margin: 10px 0 12px;
+  .android-h1 {
+    font-family: var(--font-serif);
+    font-size: 54px;
+    line-height: 1.02;
+    font-weight: 400;
+    margin: 12px 0 16px;
+    letter-spacing: -0.015em;
   }
-  .android-lead {
-    font-size: 15px;
-    color: var(--ink-2);
-    line-height: 1.6;
-    margin-bottom: 20px;
-  }
-  .spec-grid {
+  .android-p { font-size: 15.5px; line-height: 1.65; color: var(--ink-2); max-width: 560px; margin-bottom: 24px; }
+  .android-specs {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 22px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px 24px;
+    padding: 18px 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 24px;
+    max-width: 540px;
   }
-  .spec-tile {
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: var(--surface-subtle);
-    border: 1px solid var(--line);
-  }
-  .spec-tile span { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
-  .spec-tile strong { display: block; font-size: 14px; color: var(--ink); margin-top: 2px; }
+  .as-item span { display: block; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .as-item strong { display: block; font-size: 14px; font-weight: 700; margin-top: 2px; }
 
-  .phone-mockup {
-    max-width: 300px;
+  .titanium-phone {
+    width: 296px;
     margin: 0 auto;
-    background: #18181B;
-    border-radius: 38px;
+    background: linear-gradient(145deg, #27272A, #09090B);
+    border-radius: 44px;
     padding: 11px;
-    box-shadow: 0 24px 50px -18px rgba(15, 23, 42, 0.32);
+    box-shadow: 0 34px 70px -20px rgba(15, 23, 42, 0.42), inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
   }
-  .phone-screen {
-    background: var(--canvas);
-    border-radius: 28px;
+  .phone-ui {
+    background: linear-gradient(180deg, #E7F2FA 0%, #F7F8FA 100%);
+    border-radius: 34px;
+    padding: 14px 13px 16px;
     overflow: hidden;
-    padding: 14px 12px;
   }
-  .phone-notch {
-    width: 72px;
-    height: 14px;
-    background: #18181B;
+  .phone-island {
+    width: 78px;
+    height: 18px;
     border-radius: 999px;
+    background: #09090B;
     margin: 0 auto 12px;
   }
 
-  /* ---- Live Camera Modal ---- */
-  .modal-backdrop {
+  /* ---- Scan Modal ---- */
+  .modal {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.48);
-    backdrop-filter: blur(6px);
-    z-index: 80;
+    background: rgba(11, 18, 32, 0.56);
+    backdrop-filter: blur(8px);
+    z-index: 90;
     display: none;
     place-items: center;
     padding: 20px;
   }
-  .modal-backdrop.open { display: grid; }
-  .modal-box {
+  .modal.open { display: grid; }
+  .modal-card {
     width: 100%;
-    max-width: 520px;
-    background: var(--surface);
-    border-radius: 22px;
-    border: 1px solid var(--line);
-    padding: 22px;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.25);
+    max-width: 480px;
+    background: #FFFFFF;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.30);
   }
   .cam-video {
     width: 100%;
     aspect-ratio: 16 / 10;
-    border-radius: 14px;
-    background: #111827;
+    border-radius: 16px;
+    background: #0B1220;
     object-fit: cover;
     display: none;
-    margin: 12px 0;
+    margin: 14px 0;
   }
 
-  .footer {
-    max-width: 1320px;
+  .site-footer {
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 16px 24px 36px;
-    border-top: 1px solid var(--line);
+    padding: 18px 28px 36px;
+    border-top: 1px solid var(--hairline);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -785,181 +893,131 @@
     color: var(--muted);
   }
 
-  @media (max-width: 980px) {
-    .inspect-grid, .compare-grid, .android-hero { grid-template-columns: minmax(0, 1fr); }
-    .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .topbar-inner { padding: 10px 14px; }
-    .shell { padding: 16px 14px 36px; }
-    .brand-text span { display: none; }
+  @media (max-width: 1040px) {
+    .hero-split, .instrument-bar, .lab-grid, .android-stage { grid-template-columns: 1fr; }
+    .telemetry-strip { padding-left: 0; border-left: none; padding-top: 16px; border-top: 1px solid var(--hairline); flex-wrap: wrap; }
+    .filmstrip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .study-kpis { grid-template-columns: repeat(2, 1fr); }
+    .sk-item { border-right: none; padding: 0; }
   }
   @media (max-width: 640px) {
-    html, body { overflow-x: hidden; }
-    .card { padding: 14px; border-radius: 18px; }
-    .controls-grid, .preset-grid { grid-template-columns: minmax(0, 1fr); }
-    .nav-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; }
-    .nav-tab { padding: 6px 4px; font-size: 11px; text-align: center; }
-    .topbar-inner { flex-wrap: wrap; gap: 8px; }
-    .top-actions { gap: 6px; }
-    .hide-mobile { display: none; }
-    .btn { padding: 6px 10px; font-size: 11.5px; gap: 5px; }
-    .hud-pill { font-size: 10px; padding: 4px 7px; }
-    .aqi-number { font-size: 50px; }
+    .nav-wrap { padding: 14px 16px 10px; flex-wrap: wrap; gap: 10px; }
+    .brand-tag, .hide-sm { display: none; }
+    .nav-links { order: 3; width: 100%; justify-content: space-between; gap: 10px; border-top: 1px solid var(--hairline); padding-top: 10px; }
+    .nav-link { font-size: 12.5px; }
+    .container { padding: 8px 16px 40px; }
+    .pm-val { font-size: 64px; }
+    .hero-headline { font-size: 30px; }
+    .filmstrip { grid-template-columns: 1fr; }
+    .vf-dock { left: 10px; right: 10px; bottom: 10px; padding: 5px 6px; gap: 5px; flex-wrap: wrap; justify-content: space-between; border-radius: 14px; }
+    .dock-btn { padding: 5px 8px; font-size: 11px; }
+    .dock-vbtn { padding: 4px 8px; font-size: 10.5px; }
   }
 </style>
 </head>
-<body>
+<body class="tier-0">
 
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="#inspect" onclick="switchView('inspect');return false;">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M4.5 14.5c3.2-2.5 5.4-2.1 7.6-1.2 2.4.9 4.5.4 7.4-1.3" />
-          <line x1="4" y1="15.5" x2="20" y2="15.5" />
-          <circle cx="12" cy="8.2" r="1.4" fill="#86EFAC" stroke="none" />
-        </svg>
-      </div>
-      <div class="brand-text">
-        <strong>HazeLens</strong>
-        <span>Optical PM₂.₅ Estimator · Offline Engine</span>
-      </div>
+<header class="nav-wrap">
+  <a class="brand" href="#inspect" onclick="switchView('inspect');return false;">
+    <span class="aperture-logo" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M4.5 14.2c3-2 5.5-1.8 7.5-1 2.5.9 4.5.5 7.5-1.2" />
+        <circle cx="12" cy="8.2" r="1.4" fill="#4ADE80" stroke="none" />
+      </svg>
+    </span>
+    <span class="brand-name">HazeLens</span>
+    <span class="brand-tag">Optical PM₂.₅ Instrument</span>
+  </a>
+
+  <nav class="nav-links" aria-label="Main navigation">
+    <button class="nav-link active" data-view="inspect" onclick="switchView('inspect')">Sky Scanner</button>
+    <button class="nav-link" data-view="compare" onclick="switchView('compare')">v1 vs v2 Lab</button>
+    <button class="nav-link" data-view="validation" onclick="switchView('validation')">48-Scene Study</button>
+    <button class="nav-link" data-view="android" onclick="switchView('android')">Android App</button>
+  </nav>
+
+  <div class="nav-cta">
+    <a class="btn btn-outline" href="downloads/HazeLens-v2.0-Android.apk" download="HazeLens-v2.0-Android.apk" onclick="switchView('android')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span><span class="hide-sm">Android </span>APK</span>
     </a>
-
-    <nav class="nav-tabs" aria-label="Primary sections">
-      <button class="nav-tab active" data-view="inspect" onclick="switchView('inspect')">Inspect Sky</button>
-      <button class="nav-tab" data-view="compare" onclick="switchView('compare')">v1 vs v2 Lab</button>
-      <button class="nav-tab" data-view="validation" onclick="switchView('validation')">Validation (48)</button>
-      <button class="nav-tab" data-view="android" onclick="switchView('android')">Android APK</button>
-    </nav>
-
-    <div class="top-actions">
-      <a class="btn btn-apk" href="downloads/HazeLens-v2.0-Android.apk" download="HazeLens-v2.0-Android.apk" onclick="switchView('android')">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span class="hide-mobile">Android</span><span>APK</span>
-      </a>
-      <button class="btn btn-primary" onclick="openScanModal()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-        <span>Scan Sky<span class="hide-mobile"> Photo</span></span>
-      </button>
-    </div>
+    <button class="btn btn-dark" onclick="openScanModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>Scan Sky</span>
+    </button>
   </div>
 </header>
 
 <input id="fileInput" type="file" accept="image/*" style="display:none" />
 <input id="camInput" type="file" accept="image/*" capture="environment" style="display:none" />
 
-<main class="shell">
-  <!-- ================= VIEW 1: INSPECT SKY ================= -->
+<main class="container">
+  <!-- ================= VIEW 1: SKY SCANNER ================= -->
   <section id="view-inspect" class="view active">
-    <div class="inspect-grid">
-      <!-- LEFT: Optical Stage + Controls + Real Field Presets -->
-      <div class="stack">
-        <div class="card">
-          <div class="stage-header">
-            <div class="scene-meta">
-              <span class="source-tag" id="sceneTag">REAL FIELD PHOTO</span>
-              <span class="scene-title" id="sceneTitle">Real Coastal Sky (Field Photo)</span>
-            </div>
-            <div class="ver-seg" role="group" aria-label="Engine version">
-              <button id="btnV1" class="ver-btn" onclick="setVersion(1)">v1.0 Raw DCP</button>
-              <button id="btnV2" class="ver-btn active-v2" onclick="setVersion(2)">v2.0 HazeLens</button>
-            </div>
-          </div>
+    <div class="hero-split">
+      <!-- Frameless Optical Viewfinder -->
+      <div class="viewfinder" id="canvasFrame">
+        <canvas id="baseCanvas" width="320" height="200"></canvas>
+        <canvas id="overlayCanvas" width="320" height="200"></canvas>
+        <div class="reticle-corner rc-tl"></div>
+        <div class="reticle-corner rc-tr"></div>
+        <div class="reticle-corner rc-bl"></div>
+        <div class="reticle-corner rc-br"></div>
 
-          <div class="canvas-frame" id="canvasFrame">
-            <canvas id="baseCanvas" width="320" height="200"></canvas>
-            <canvas id="overlayCanvas" width="320" height="200"></canvas>
-            <div class="split-overlay" id="splitOverlay" style="display:none">
-              <div class="split-divider" id="splitDivider" style="left:54%"></div>
-              <div class="split-knob" id="splitKnob" style="left:54%" title="Drag to inspect optical map">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 3 12 9 6"/><polyline points="15 6 21 12 15 18"/></svg>
-              </div>
-            </div>
-            <div class="hud-pill hud-tl" id="hudLeft">Original Horizon Photo</div>
-            <div class="hud-pill hud-tr" id="hudRight" style="display:none">Guided Map t(x)</div>
-            <div class="hud-pill hud-br mono" id="hudSpeed">320×200 · 12 ms</div>
-          </div>
+        <div class="vf-top">
+          <span class="vf-chip"><span class="vf-dot" id="vfDot"></span><span id="hudLeft">Original RGB</span></span>
+          <span class="vf-chip mono" id="hudRight">v2.0 Guided t(x) · 12 ms</span>
+        </div>
 
-          <div class="layer-bar">
-            <div class="layer-pills" id="layerPills">
-              <button class="layer-pill active" data-layer="split" onclick="setLayer('split')">Split Optical Lens</button>
-              <button class="layer-pill" data-layer="original" onclick="setLayer('original')">Original</button>
-              <button class="layer-pill" data-layer="roi" onclick="setLayer('roi')">Cloud-Free ROI</button>
-              <button class="layer-pill" data-layer="trans" onclick="setLayer('trans')">Transmission t(x)</button>
-              <button class="layer-pill" data-layer="dark" onclick="setLayer('dark')">Dark Channel</button>
-            </div>
-          </div>
-
-          <p class="scene-note" id="sceneNote"></p>
-
-          <div class="controls-grid">
-            <div class="slider-block">
-              <label for="rhSlider">
-                <span>Tropical Relative Humidity (RH)</span>
-                <strong class="num" id="rhLabel">74%</strong>
-              </label>
-              <input id="rhSlider" type="range" min="30" max="94" step="1" value="74" oninput="onParamsChanged()" />
-              <div class="quick-chips">
-                <button class="q-chip" onclick="setRh(55)">55% Dry</button>
-                <button class="q-chip" onclick="setRh(74)">74% Coastal</button>
-                <button class="q-chip" onclick="setRh(84)">84% Medan</button>
-                <button class="q-chip" onclick="setRh(92)">92% Humid</button>
-              </div>
-            </div>
-
-            <div class="slider-block">
-              <label for="distSlider">
-                <span>Target Landmark Distance</span>
-                <strong class="num" id="distLabel">3.00 km</strong>
-              </label>
-              <input id="distSlider" type="range" min="0.25" max="6.00" step="0.05" value="3.00" oninput="onParamsChanged()" />
-              <div class="quick-chips">
-                <button class="q-chip" onclick="setDist(0.30)">0.3 km Yard</button>
-                <button class="q-chip" onclick="setDist(0.50)">0.5 km City</button>
-                <button class="q-chip" onclick="setDist(1.20)">1.2 km Port</button>
-                <button class="q-chip" onclick="setDist(3.00)">3.0 km Ridge</button>
-              </div>
-            </div>
+        <div class="split-overlay" id="splitOverlay">
+          <div class="split-line" id="splitDivider" style="left:54%"></div>
+          <div class="split-handle" id="splitKnob" style="left:54%" title="Drag optical lens">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 3 12 9 6"/><polyline points="15 6 21 12 15 18"/></svg>
           </div>
         </div>
 
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <span class="eyebrow">Real Field Capture &amp; Indonesian Benchmark Scenes</span>
-            <span style="font-size:11.5px;color:var(--muted)">Tap any scene or upload your own sky photo</span>
+        <div class="vf-dock">
+          <div class="dock-group">
+            <button class="dock-btn active" data-layer="split" onclick="setLayer('split')">Split Lens</button>
+            <button class="dock-btn" data-layer="original" onclick="setLayer('original')">Photo</button>
+            <button class="dock-btn" data-layer="roi" onclick="setLayer('roi')">Horizon ROI</button>
+            <button class="dock-btn" data-layer="trans" onclick="setLayer('trans')">Map t(x)</button>
+            <button class="dock-btn" data-layer="dark" onclick="setLayer('dark')">Dark Ch.</button>
           </div>
-          <div class="preset-grid" id="presetGrid"></div>
+          <div class="dock-ver" role="group" aria-label="Algorithm version">
+            <button id="btnV1" class="dock-vbtn" onclick="setVersion(1)">v1.0</button>
+            <button id="btnV2" class="dock-vbtn v2-on" onclick="setVersion(2)">v2.0</button>
+          </div>
         </div>
       </div>
 
-      <!-- RIGHT: Apple Weather × Nafas Hero Card + Health Guidance + Physics Telemetry -->
-      <div class="stack">
-        <div class="card hero-aqi">
-          <div class="hero-aqi-tint" id="heroTint"></div>
-          <div class="aqi-head">
-            <span class="eyebrow" id="modeBadge">ESTIMATED SURFACE PM₂.₅ · V2.0</span>
-            <span class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">Baik · Good</span></span>
+      <!-- Sculptural Air-Quality Readout -->
+      <div class="readout-col">
+        <div>
+          <div class="loc-line">
+            <span class="loc-tag"><span class="status-dot" id="statusDot"></span><span id="sceneTitle">Real Coastal Sky</span></span>
+            <span class="tier-badge" id="statusPill">Baik · Good</span>
           </div>
 
-          <div class="aqi-reading">
-            <div class="aqi-number-wrap">
-              <span class="aqi-number num" id="pmNumber">9.9</span>
-              <span class="aqi-unit">µg/m³</span>
+          <h1 class="hero-headline" id="heroHeadline">Clean coastal air.</h1>
+
+          <div class="big-reading">
+            <div class="pm-figure">
+              <span class="pm-val num" id="pmNumber">9.8</span>
+              <span class="pm-unit">µg/m³</span>
             </div>
-            <div class="who-box">
-              <div class="who-mult num" id="whoMult">2.0× WHO 5 µg/m³</div>
-              <div class="who-ref">Permen LHK P.14/2020</div>
+            <div class="who-col">
+              <div class="who-num num" id="whoMult">2.0× WHO</div>
+              <div class="who-sub" id="modeSub">v2.0 Physics-Guided</div>
             </div>
           </div>
 
-          <p class="aqi-summary" id="aqiSummary"></p>
-
-          <div class="spectrum-wrap">
-            <div class="spectrum-track">
+          <div class="spectrum">
+            <div class="spectrum-bar">
               <div class="spectrum-pin" id="spectrumPin" style="left:4%"></div>
             </div>
-            <div class="spectrum-labels">
+            <div class="spectrum-scale">
               <span>0 Baik</span>
               <span>15.5</span>
               <span>55.4 Sedang</span>
@@ -968,204 +1026,229 @@
             </div>
           </div>
 
-          <div class="delta-banner" id="deltaBanner"></div>
+          <p class="human-summary" id="aqiSummary"></p>
+
+          <div class="compare-strip" onclick="setVersion(state.version===2?1:2)" title="Click to toggle v1.0 vs v2.0">
+            <span id="compareLeft"></span>
+            <span style="font-size:11px;font-weight:700;color:var(--muted)">Tap to flip ⇄</span>
+          </div>
         </div>
 
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="eyebrow">Health &amp; School Activity Guidance</span>
-            <span style="font-size:11px;font-weight:600;color:var(--muted)">ISPU Decision Protocol</span>
-          </div>
-          <div class="advice-list" id="adviceList"></div>
-        </div>
-
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="eyebrow">Optical Physics Telemetry</span>
-            <span class="mono" style="font-size:11px;color:var(--muted)" id="gtTag">Real Field Photo</span>
-          </div>
-          <div class="kv-list" id="telemetryList"></div>
-        </div>
+        <div class="guidance-block" id="adviceList"></div>
       </div>
     </div>
+
+    <!-- Sleek Leica-Style Calibration & Live Optical Telemetry Bar -->
+    <div class="instrument-bar">
+      <div class="calib-group">
+        <label for="rhSlider">
+          <span>Tropical Relative Humidity</span>
+          <strong class="num" id="rhLabel">74% · f(RH) 1.76×</strong>
+        </label>
+        <input id="rhSlider" class="precision-slider" type="range" min="30" max="94" step="1" value="74" oninput="onParamsChanged()" />
+        <div class="micro-presets">
+          <button class="mp-btn" onclick="setRh(55)">55% Dry</button>
+          <button class="mp-btn" onclick="setRh(74)">74% Coast</button>
+          <button class="mp-btn" onclick="setRh(84)">84% Medan</button>
+          <button class="mp-btn" onclick="setRh(92)">92% Humid</button>
+        </div>
+      </div>
+
+      <div class="calib-group">
+        <label for="distSlider">
+          <span>Horizon Landmark Distance</span>
+          <strong class="num" id="distLabel">3.00 km</strong>
+        </label>
+        <input id="distSlider" class="precision-slider" type="range" min="0.25" max="6.00" step="0.05" value="3.00" oninput="onParamsChanged()" />
+        <div class="micro-presets">
+          <button class="mp-btn" onclick="setDist(0.30)">0.3 km Yard</button>
+          <button class="mp-btn" onclick="setDist(0.70)">0.7 km Medan</button>
+          <button class="mp-btn" onclick="setDist(1.40)">1.4 km Port</button>
+          <button class="mp-btn" onclick="setDist(3.00)">3.0 km Ridge</button>
+        </div>
+      </div>
+
+      <div class="telemetry-strip" id="telemetryStrip"></div>
+    </div>
+
+    <!-- Photographic Filmstrip Selector (100% Real Unedited Photos Only) -->
+    <div class="filmstrip-head">
+      <h3>Real Smartphone Field Captures (100% Unedited Photos)</h3>
+      <span id="sceneNoteInline">Select a real field capture or upload your own sky photo</span>
+    </div>
+    <div class="filmstrip" id="presetGrid"></div>
   </section>
 
   <!-- ================= VIEW 2: v1 vs v2 LAB ================= -->
   <section id="view-compare" class="view">
-    <div class="card" style="margin-bottom:18px">
-      <div class="compare-head">
-        <div>
-          <span class="eyebrow">Engineering Improvement Proof (Test 1 vs Test 2)</span>
-          <h2 style="font-size:21px;font-weight:700;letter-spacing:-0.02em;margin-top:3px" id="labSceneTitle">Real Coastal Sky (Field Photo)</h2>
-          <p style="font-size:13px;color:var(--muted);margin-top:2px" id="labSceneMeta"></p>
-        </div>
-        <button class="btn btn-ghost" onclick="switchView('inspect')">Back to Inspect</button>
+    <div class="lab-header">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase">Engineering Redesign Proof</div>
+        <h2 class="lab-title" id="labSceneTitle">Real Coastal Sky</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:4px" id="labSceneMeta"></p>
       </div>
+      <button class="btn btn-outline" onclick="switchView('inspect')">← Back to Sky Scanner</button>
+    </div>
 
-      <div class="compare-grid">
-        <div style="border:1.5px solid rgba(185,28,28,0.22);border-radius:18px;padding:16px;background:var(--surface-subtle)">
+    <div class="lab-grid">
+      <div class="lab-pane">
+        <canvas id="labCanvasV1" class="lab-canvas" width="320" height="200"></canvas>
+        <div class="lab-body">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="eyebrow bad-txt">Prototype v1.0 · Raw Global DCP</span>
-            <span class="status-pill" id="labV1Pill"></span>
+            <span style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;color:var(--red)">PROTOTYPE v1.0 · RAW GLOBAL DCP</span>
+            <span class="tier-badge" id="labV1Pill"></span>
           </div>
-          <canvas id="labCanvasV1" class="lab-canvas" width="320" height="200"></canvas>
-          <div class="lab-metric" style="background:var(--red-soft)">
-            <div>
-              <span style="display:block;font-size:11px;font-weight:700;color:var(--red)">ESTIMATED PM₂.₅</span>
-              <strong class="num bad-txt" id="labV1Num">--</strong>
-            </div>
-            <div style="text-align:right;font-size:12px;color:var(--ink-2)" id="labV1Meta"></div>
+          <div class="lab-num-row">
+            <span class="lab-big num bad-txt" id="labV1Num">--</span>
+            <span class="mono" style="font-size:12.5px;color:var(--muted)" id="labV1Meta"></span>
           </div>
-          <p style="font-size:12.5px;color:var(--muted)">Fails on white sky clouds &amp; tropical humidity: coarse 15×15 blocks blur horizon edges and ignore Hänel aerosol water-swelling.</p>
-        </div>
-
-        <div style="border:1.5px solid rgba(21,128,61,0.28);border-radius:18px;padding:16px;background:var(--surface-subtle)">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <span class="eyebrow good-txt">Prototype v2.0 · HazeLens Physics-Guided</span>
-            <span class="status-pill" id="labV2Pill"></span>
-          </div>
-          <canvas id="labCanvasV2" class="lab-canvas" width="320" height="200"></canvas>
-          <div class="lab-metric" style="background:var(--green-soft)">
-            <div>
-              <span style="display:block;font-size:11px;font-weight:700;color:var(--green)">ESTIMATED PM₂.₅</span>
-              <strong class="num good-txt" id="labV2Num">--</strong>
-            </div>
-            <div style="text-align:right;font-size:12px;color:var(--ink-2)" id="labV2Meta"></div>
-          </div>
-          <p style="font-size:12.5px;color:var(--muted)">Rejects cloud peaks, sharpens edges via O(N) Guided Filter, locks the mid-horizon dark anchor (white band), and corrects tropical RH with f(RH).</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= VIEW 3: VALIDATION (48 SCENES) ================= -->
-  <section id="view-validation" class="view">
-    <div class="kpi-row">
-      <div class="kpi-card">
-        <span class="eyebrow">Overall MAE (4-Fold CV)</span>
-        <div class="kpi-val num good-txt">9.61 µg/m³</div>
-        <div class="kpi-sub">Down -89.2% from 88.98 (v1.0)</div>
-      </div>
-      <div class="kpi-card">
-        <span class="eyebrow">Goodness of Fit (R²)</span>
-        <div class="kpi-val num good-txt">0.975</div>
-        <div class="kpi-sub">Up from -0.255 (Target ≥ 0.90)</div>
-      </div>
-      <div class="kpi-card">
-        <span class="eyebrow">ISPU 5-Class Accuracy</span>
-        <div class="kpi-val num good-txt">91.7%</div>
-        <div class="kpi-sub">44 / 48 exact matches (v1: 22.9%)</div>
-      </div>
-      <div class="kpi-card">
-        <span class="eyebrow">Real Field Photo Proof</span>
-        <div class="kpi-val num good-txt">9.9 µg/m³</div>
-        <div class="kpi-sub">v1 false alarm 73.3 → v2 Baik</div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-        <div>
-          <span class="eyebrow">Complete 48-Scenario Unseen-Scene Benchmark Log</span>
-          <h3 style="font-size:17px;font-weight:700;margin-top:2px">4 Indonesian Sites · 3,072,000 Pixels/Version · Paired t = -14.06 (p &lt; 10⁻¹⁴)</h3>
-        </div>
-        <span class="mono" style="font-size:11.5px;color:var(--muted)">Strictly 2 calibration params · Zero leakage</span>
-      </div>
-      <div class="val-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Indonesian Environment</th>
-              <th>Sky</th>
-              <th>RH (%)</th>
-              <th>True PM₂.₅</th>
-              <th>v1.0 Raw</th>
-              <th>v2.0 HazeLens</th>
-              <th>v1 Err</th>
-              <th>v2 Err</th>
-              <th>ISPU Match</th>
-            </tr>
-          </thead>
-          <tbody id="valTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= VIEW 4: NATIVE ANDROID APP DOWNLOAD ================= -->
-  <section id="view-android" class="view">
-    <div class="card">
-      <div class="android-hero">
-        <div>
-          <span class="source-tag">NATIVE ANDROID · KOTLIN + JETPACK COMPOSE</span>
-          <h1 class="android-title">Download HazeLens for Android</h1>
-          <p class="android-lead">
-            Run the exact same physics-guided optical PM₂.₅ estimator natively on any Android 8.0+ smartphone — complete with live camera sky capture, gallery upload, Viridis guided transmission overlay, and 100% offline Kotlin processing with zero external sensors or API keys.
+          <p style="font-size:13px;color:var(--ink-2);line-height:1.55">
+            Coarse 15×15 blocks bleed bright white clouds across the horizon and ignore tropical Hänel aerosol water-swelling, triggering severe false alerts.
           </p>
+        </div>
+      </div>
 
-          <div class="spec-grid">
-            <div class="spec-tile">
-              <span>Package ID &amp; Version</span>
-              <strong class="mono">id.hazelens.steam2027 · v2.0.0</strong>
-            </div>
-            <div class="spec-tile">
-              <span>Native Architecture &amp; Size</span>
-              <strong>Kotlin + Compose · 16.28 MB APK</strong>
-            </div>
-            <div class="spec-tile">
-              <span>Minimum Android OS</span>
-              <strong>Android 8.0 (API 26) — Target API 35</strong>
-            </div>
-            <div class="spec-tile">
-              <span>Inference &amp; Network</span>
-              <strong>~15–35 ms On-Device · 100% Offline</strong>
-            </div>
+      <div class="lab-pane">
+        <canvas id="labCanvasV2" class="lab-canvas" width="320" height="200"></canvas>
+        <div class="lab-body">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:11.5px;font-weight:800;letter-spacing:0.06em;color:var(--green)">PROTOTYPE v2.0 · HAZELENS PHYSICS-GUIDED</span>
+            <span class="tier-badge" id="labV2Pill"></span>
           </div>
+          <div class="lab-num-row">
+            <span class="lab-big num good-txt" id="labV2Num">--</span>
+            <span class="mono" style="font-size:12.5px;color:var(--muted)" id="labV2Meta"></span>
+          </div>
+          <p style="font-size:13px;color:var(--ink-2);line-height:1.55">
+            Rejects cloud peaks, refines edges via O(N) Guided Image Filtering, locks the mid-horizon dark anchor (white band), and corrects humidity via f(RH).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
-            <a class="btn btn-primary" style="padding:12px 20px;font-size:14px" href="downloads/HazeLens-v2.0-Android.apk" download="HazeLens-v2.0-Android.apk">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Download HazeLens-v2.0-Android.apk (16.3 MB)</span>
-            </a>
-            <button class="btn btn-ghost" style="padding:12px 16px" onclick="switchView('inspect')">Try Web Simulator First</button>
-          </div>
+  <!-- ================= VIEW 3: 48-SCENE STUDY ================= -->
+  <section id="view-validation" class="view">
+    <div style="margin-bottom:10px">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase">4-Fold Leave-One-Scene-Out Cross-Validation</div>
+      <h2 class="lab-title">3,072,000 Pixels Verified Out-of-Sample</h2>
+    </div>
 
-          <div class="scene-note" style="margin-top:0">
-            <strong>Install on Android Phone (3 Steps):</strong> (1) Download <span class="mono">HazeLens-v2.0-Android.apk</span> to your phone → (2) Tap the APK in Files/Chrome and allow <em>Install unknown apps</em> if prompted → (3) Open <strong>HazeLens</strong>, tap <strong>Scan Sky</strong>, point at any distant horizon building/mountain, and read live PM₂.₅ offline.
-          </div>
+    <div class="study-kpis">
+      <div class="sk-item">
+        <div class="sk-label">Overall MAE</div>
+        <div class="sk-val num">9.61</div>
+        <div class="sk-sub">µg/m³ · down <strong>-89.2%</strong> from 88.98</div>
+      </div>
+      <div class="sk-item">
+        <div class="sk-label">Goodness of Fit</div>
+        <div class="sk-val num">0.975</div>
+        <div class="sk-sub">R² across 10–260 µg/m³ (v1: -0.255)</div>
+      </div>
+      <div class="sk-item">
+        <div class="sk-label">ISPU 5-Class Match</div>
+        <div class="sk-val num">91.7%</div>
+        <div class="sk-sub">44 / 48 exact Permen LHK P.14 tiers</div>
+      </div>
+      <div class="sk-item">
+        <div class="sk-label">Statistical Proof</div>
+        <div class="sk-val num">p &lt; 10⁻¹⁴</div>
+        <div class="sk-sub">Paired t = -14.06 · strictly 2 params</div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-pills" id="siteFilters">
+        <button class="f-pill active" onclick="filterBench('ALL',this)">All 48 Tests</button>
+        <button class="f-pill" onclick="filterBench('Medan_Skyline',this)">Medan Skyline</button>
+        <button class="f-pill" onclick="filterBench('School_Courtyard',this)">School Courtyard</button>
+        <button class="f-pill" onclick="filterBench('Coastal_Harbor',this)">Coastal Harbor</button>
+        <button class="f-pill" onclick="filterBench('Campus_Avenue',this)">Campus Avenue</button>
+      </div>
+      <span class="mono" style="font-size:12px;color:var(--muted)">Plus 2 Real Field Smartphone Photos (Coastal 9.9 · Medan 7.1)</span>
+    </div>
+
+    <div class="table-frame">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Environment</th>
+            <th>Sky</th>
+            <th>RH</th>
+            <th>True PM₂.₅</th>
+            <th>v1.0 Raw</th>
+            <th>v2.0 HazeLens</th>
+            <th>v1 Err</th>
+            <th>v2 Err</th>
+            <th>ISPU</th>
+          </tr>
+        </thead>
+        <tbody id="valTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= VIEW 4: NATIVE ANDROID APP ================= -->
+  <section id="view-android" class="view">
+    <div class="android-stage">
+      <div>
+        <span style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:var(--green);text-transform:uppercase">Native Kotlin · Jetpack Compose · Offline</span>
+        <h1 class="android-h1">Carry optical air sensing in your pocket.</h1>
+        <p class="android-p">
+          Install the native Android application built with identical Koschmieder + Guided Filter + Hänel f(RH) physics in pure Kotlin. Point your phone camera at any Indonesian horizon and get instant school-safety guidance with zero mobile data and zero hardware sensors.
+        </p>
+
+        <div class="android-specs">
+          <div class="as-item"><span>Package &amp; Release</span><strong class="mono">id.hazelens.steam2027 · v2.0.0</strong></div>
+          <div class="as-item"><span>APK Binary Size</span><strong>16.28 MB (Direct Signed APK)</strong></div>
+          <div class="as-item"><span>Compatibility</span><strong>Android 8.0 (API 26) – API 35</strong></div>
+          <div class="as-item"><span>Execution</span><strong>~15–35 ms Native · 100% Offline</strong></div>
         </div>
 
-        <div>
-          <div class="phone-mockup">
-            <div class="phone-screen">
-              <div class="phone-notch"></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-                <strong style="font-size:13px;color:var(--ink)">HazeLens</strong>
-                <span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:7px;background:var(--ink);color:#fff">Scan Sky</span>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+          <a class="btn btn-dark" style="padding:13px 24px;font-size:14px" href="downloads/HazeLens-v2.0-Android.apk" download="HazeLens-v2.0-Android.apk">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download HazeLens APK (16.28 MB)</span>
+          </a>
+          <button class="btn btn-outline" style="padding:13px 18px" onclick="switchView('inspect')">Try Web Scanner</button>
+        </div>
+
+        <p style="font-size:12.5px;color:var(--muted);line-height:1.6;max-width:540px">
+          <strong>3-Step Install:</strong> Download <span class="mono">HazeLens-v2.0-Android.apk</span> on your Android phone → open from Downloads and allow install → launch <strong>HazeLens</strong> and tap <strong>Scan Sky</strong>.
+        </p>
+      </div>
+
+      <div>
+        <div class="titanium-phone">
+          <div class="phone-ui">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <span class="mono" style="font-size:10.5px;font-weight:700;color:var(--ink)">09:41</span>
+              <div class="phone-island" style="margin:0"></div>
+              <span class="mono" style="font-size:10px;font-weight:700;color:var(--muted)">OFFLINE</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <strong style="font-size:13.5px;letter-spacing:-0.02em">HazeLens</strong>
+              <span style="font-size:10px;font-weight:700;padding:4px 9px;border-radius:999px;background:#0F172A;color:#fff">Scan Sky</span>
+            </div>
+            <img id="phonePreviewImg" alt="HazeLens Android Live Sky" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;display:block;margin-bottom:12px;box-shadow:0 8px 18px rgba(15,23,42,0.16)" />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
+              <span style="font-size:10px;font-weight:700;color:var(--muted)">REAL COASTAL SKY</span>
+              <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#DCFCE7;color:#15803D">Baik · Good</span>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:5px;margin-bottom:8px">
+              <span class="num" style="font-size:40px;font-weight:800;letter-spacing:-0.04em;line-height:1">9.9</span>
+              <span style="font-size:12px;color:var(--muted)">µg/m³</span>
+            </div>
+            <div style="height:6px;border-radius:999px;background:linear-gradient(90deg,#16A34A,#EAB308,#F97316,#DC2626,#7E22CE);margin-bottom:10px"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="background:rgba(255,255,255,0.82);border:1px solid var(--hairline);border-radius:12px;padding:8px 10px">
+                <span style="display:block;font-size:9px;color:var(--muted)">Guided t_ROI</span>
+                <strong class="mono" style="font-size:13px">0.901</strong>
               </div>
-              <img id="phonePreviewImg" alt="HazeLens Android Preview" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;margin-bottom:10px" />
-              <div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:8px">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <span style="font-size:9px;font-weight:700;color:var(--muted)">NATIVE KOTLIN · V2.0</span>
-                  <span style="font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--green-soft);color:var(--green)">Baik · Good</span>
-                </div>
-                <div style="display:flex;align-items:baseline;gap:4px;margin:5px 0">
-                  <span style="font-size:32px;font-weight:700;letter-spacing:-0.03em" class="num">9.9</span>
-                  <span style="font-size:11px;color:var(--muted)">µg/m³</span>
-                </div>
-                <div style="height:6px;border-radius:99px;background:linear-gradient(90deg,#16A34A,#EAB308,#F97316,#DC2626,#7E22CE);margin-bottom:6px"></div>
-                <div style="font-size:10px;color:var(--muted)">Safe for outdoor PE · No mask required · 74% RH</div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-                <div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px">
-                  <span style="display:block;font-size:8.5px;color:var(--muted)">Guided t_ROI</span>
-                  <strong style="font-size:12px" class="mono">0.901</strong>
-                </div>
-                <div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px">
-                  <span style="display:block;font-size:8.5px;color:var(--muted)">Hänel f(RH)</span>
-                  <strong style="font-size:12px" class="mono">1.76×</strong>
-                </div>
+              <div style="background:rgba(255,255,255,0.82);border:1px solid var(--hairline);border-radius:12px;padding:8px 10px">
+                <span style="display:block;font-size:9px;color:var(--muted)">Hänel f(RH)</span>
+                <strong class="mono" style="font-size:13px">1.76×</strong>
               </div>
             </div>
           </div>
@@ -1175,48 +1258,42 @@
   </section>
 </main>
 
-<!-- Scan Sky Photo / Live Camera Modal -->
-<div class="modal-backdrop" id="scanModal" onclick="if(event.target===this)closeScanModal()">
-  <div class="modal-box">
+<!-- Scan Photo Modal -->
+<div class="modal" id="scanModal" onclick="if(event.target===this)closeScanModal()">
+  <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong style="font-size:16px">Scan Horizon Sky Photo</strong>
-      <button class="btn btn-ghost" style="padding:4px 10px" onclick="closeScanModal()">Close</button>
+      <strong style="font-size:17px;letter-spacing:-0.02em">Analyze Any Horizon Photo</strong>
+      <button class="btn btn-outline" style="padding:5px 12px;font-size:12px" onclick="closeScanModal()">Close</button>
     </div>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">
-      Frame upper sky in the top half and a distant building, tree line, or mountain ridge across the middle horizon line.
+    <p style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:16px">
+      Keep open sky in the upper half and distant rooftops, trees, or hills across the middle horizon line for cleanest dark-anchor transmission.
     </p>
     <video id="camVideo" class="cam-video" autoplay playsinline></video>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="scanOptions">
-      <button class="btn btn-primary" style="padding:11px" onclick="triggerUpload()">Upload Sky Image</button>
-      <button class="btn btn-ghost" style="padding:11px" onclick="startLiveWebcam()">Use Live Camera</button>
+      <button class="btn btn-dark" style="padding:12px" onclick="triggerUpload()">Choose Sky Photo</button>
+      <button class="btn btn-outline" style="padding:12px" onclick="startLiveWebcam()">Open Live Camera</button>
     </div>
     <div id="camActions" style="display:none;gap:10px;margin-top:8px">
-      <button class="btn btn-primary" style="flex:1;padding:11px" onclick="captureWebcamFrame()">Capture &amp; Analyze</button>
-      <button class="btn btn-ghost" onclick="stopLiveWebcam()">Cancel</button>
+      <button class="btn btn-dark" style="flex:1;padding:12px" onclick="captureWebcamFrame()">Capture &amp; Analyze</button>
+      <button class="btn btn-outline" onclick="stopLiveWebcam()">Cancel</button>
     </div>
   </div>
 </div>
 
-<footer class="footer">
-  <span><strong>HazeLens v2.0</strong> · Student: <strong>Fadhil Muhammad Syafiq Lubis</strong> (Grade 10) · Coach: <strong>Putra Laksmana Tanjung</strong></span>
-  <span>Sampoerna Academy IGNITE Innovation: STEAM Competition 2027 · 100% On-Device Optical Physics</span>
+<footer class="site-footer">
+  <span><strong>HazeLens v2.0</strong> · Fadhil Muhammad Syafiq Lubis (Grade 10) · Coach: Putra Laksmana Tanjung</span>
+  <span>Sampoerna Academy STEAM Competition 2027 · 100% On-Device Optical Physics</span>
 </footer>
 
 <script src="presets_data.js"></script>
 <script src="benchmark_data.js"></script>
 <script>
-// ============================================================================
-// HAZELENS v2.0 EXACT OPTICAL PHYSICS ENGINE (1:1 PARITY WITH PYTHON & KOTLIN)
-// ============================================================================
 const W = 320, H = 200;
 const CALIB_SLOPE = 1.187175;
 const CALIB_INTERCEPT = 7.100474;
 
 let state = {
   presetIdx: 0,
-  customTitle: null,
-  customTag: null,
-  customNote: null,
   version: 2,
   layer: "split",
   splitFrac: 0.54,
@@ -1224,80 +1301,80 @@ let state = {
   distKm: 3.0,
   truePm25: null,
   imgData: null,
-  lastRes: null,
   camStream: null,
+  siteFilter: "ALL",
 };
 
 function hanelRhFactor(rh) {
-  const c = Math.min(Math.max(rh, 30), 94);
-  return Math.pow(1.0 - c / 100.0, -0.42);
+  return Math.pow(1.0 - Math.min(Math.max(rh, 30), 94) / 100.0, -0.42);
 }
 
 function pm25ToIspu(pm) {
   if (pm <= 15.5) return {
-    level: 0, label: "Baik · Good", color: "#15803D", soft: "#ECFDF3",
-    summary: "Air is clean and meets Indonesia's Permen LHK P.14/2020 safe standard. Ideal for outdoor school sports and natural classroom airflow.",
+    level: 0, label: "Baik · Good", headline: "Clean, breathable air.", color: "#15803D", soft: "#DCFCE7",
+    summary: "Well within Indonesia's Permen LHK P.14/2020 safe band. Ideal for outdoor physical education and natural classroom airflow.",
     advice: [
-      ["run", "Safe for Outdoor Sports & PE", "Normal physical education, running, and playground activity are safe."],
-      ["mask", "No Mask Required", "Ambient fine particulates are low; no respiratory protection needed."],
-      ["wind", "Open Windows Freely", "Excellent natural cross-ventilation for classrooms and bedrooms."]
+      ["run", "Safe for Outdoor Sports & PE", "Normal outdoor running, athletics, and recess are safe."],
+      ["mask", "No Mask Needed", "Ambient fine particulate levels are low."],
+      ["wind", "Open Classroom Windows", "Great natural cross-ventilation indoors."]
     ]
   };
   if (pm <= 55.4) return {
-    level: 1, label: "Sedang · Moderate", color: "#B45309", soft: "#FFFBEB",
-    summary: "Acceptable air quality for most students, though sensitive individuals with asthma should pace heavy outdoor exercise.",
+    level: 1, label: "Sedang · Moderate", headline: "Acceptable, mild haze.", color: "#B45309", soft: "#FEF3C7",
+    summary: "Generally safe for students, though individuals with asthma should pace prolonged intense outdoor running.",
     advice: [
-      ["run", "Outdoor PE Permitted", "Monitor sensitive students with asthma during intense endurance runs."],
-      ["mask", "Optional Near Traffic", "Consider a KF94 mask near congested school drop-off zones."],
-      ["wind", "Moderate Ventilation", "Keep windows partly open away from busy arterial roads."]
+      ["run", "Outdoor PE Permitted", "Monitor sensitive students during intense endurance runs."],
+      ["mask", "Optional Near Heavy Traffic", "KF94 helpful near busy school drop-off zones."],
+      ["wind", "Moderate Ventilation", "Keep windows partly open away from arterial roads."]
     ]
   };
   if (pm <= 150.4) return {
-    level: 2, label: "Tidak Sehat · Unhealthy", color: "#C2410C", soft: "#FFF7ED",
-    summary: "Elevated particulate smog. Prolonged outdoor exertion increases respiratory inflammation across students and teachers.",
+    level: 2, label: "Tidak Sehat · Unhealthy", headline: "Elevated particulate smog.", color: "#C2410C", soft: "#FFEDD5",
+    summary: "High fine-aerosol load increases airway irritation during outdoor exertion. Shift school sports indoors.",
     advice: [
-      ["run", "Move School PE Indoors", "Shorten outdoor recess and avoid high-intensity outdoor endurance sports."],
-      ["mask", "Wear KF94 / N95 Outdoors", "Standard cloth masks do not filter 2.5 µm fine aerosols effectively."],
-      ["wind", "Keep Windows Closed", "Seal classroom doors/windows and run HEPA filtration if available."]
+      ["run", "Move School PE Indoors", "Cancel intense outdoor sports and shorten recess."],
+      ["mask", "Wear KF94 / N95 Outdoors", "Cloth masks cannot filter 2.5 µm fine particulates."],
+      ["wind", "Close Classroom Windows", "Keep indoor air sealed and run HEPA filtration if available."]
     ]
   };
   if (pm <= 250.4) return {
-    level: 3, label: "Sangat Tidak Sehat · Very Unhealthy", color: "#B91C1C", soft: "#FEF2F2",
-    summary: "Severe Karhutla peatland smoke or heavy urban haze. High respiratory health risk for all students and families.",
+    level: 3, label: "Sangat Tidak Sehat", headline: "Heavy Karhutla smoke.", color: "#B91C1C", soft: "#FEE2E2",
+    summary: "Severe peatland biomass smoke or dense smog poses high respiratory risk for every student and family.",
     advice: [
-      ["run", "Suspend All Outdoor Activities", "Keep all students indoors; consider temporary home-based learning."],
-      ["mask", "Mandatory N95 / KN95 Seal", "Ensure tight nose-bridge seal whenever stepping outdoors."],
-      ["wind", "Seal Classrooms & Purify", "Set AC to recirculate mode and run HEPA purifiers continuously."]
+      ["run", "Suspend Outdoor Activities", "Keep all students indoors; consider remote learning."],
+      ["mask", "Mandatory N95 / KN95 Fit", "Ensure a tight seal whenever stepping outside."],
+      ["wind", "Seal Rooms & Recirculate", "Set AC to recirculate and run air purifiers continuously."]
     ]
   };
   return {
-    level: 4, label: "Berbahaya · Hazardous", color: "#6B21A8", soft: "#FAF5FF",
-    summary: "Emergency-grade hazardous haze. Immediate public-health protective measures required across schools and homes.",
+    level: 4, label: "Berbahaya · Hazardous", headline: "Emergency hazardous haze.", color: "#6B21A8", soft: "#F3E8FF",
+    summary: "Critical hazardous aerosol concentration. Immediate indoor shelter and respiratory protection required.",
     advice: [
-      ["run", "Emergency Indoor Shelter", "Cancel all outdoor activity and remain inside sealed filtered spaces."],
-      ["mask", "Strict N95 Respirator Only", "Avoid outdoor exposure completely, especially for children."],
-      ["wind", "Full Recirculation Mode", "Seal door/window gaps and follow BMKG/KLHK emergency alerts."]
+      ["run", "Emergency Indoor Shelter", "Halt all outdoor school activities immediately."],
+      ["mask", "Strict N95 Respirator Only", "Avoid outdoor exposure completely."],
+      ["wind", "Full Indoor Sealing", "Follow local BMKG & KLHK emergency advisories."]
     ]
   };
 }
 
 function minFilter2D(src, w, h, radius) {
-  const tmp = new Float64Array(w * h);
-  const out = new Float64Array(w * h);
+  const tmp = new Float64Array(w * h), out = new Float64Array(w * h);
   for (let y = 0; y < h; y++) {
     const ro = y * w;
     for (let x = 0; x < w; x++) {
       let mn = 1e9;
-      const x0 = Math.max(0, x - radius), x1 = Math.min(w - 1, x + radius);
-      for (let k = x0; k <= x1; k++) { const v = src[ro + k]; if (v < mn) mn = v; }
+      for (let k = Math.max(0, x - radius), x1 = Math.min(w - 1, x + radius); k <= x1; k++) {
+        const v = src[ro + k]; if (v < mn) mn = v;
+      }
       tmp[ro + x] = mn;
     }
   }
   for (let x = 0; x < w; x++) {
     for (let y = 0; y < h; y++) {
       let mn = 1e9;
-      const y0 = Math.max(0, y - radius), y1 = Math.min(h - 1, y + radius);
-      for (let k = y0; k <= y1; k++) { const v = tmp[k * w + x]; if (v < mn) mn = v; }
+      for (let k = Math.max(0, y - radius), y1 = Math.min(h - 1, y + radius); k <= y1; k++) {
+        const v = tmp[k * w + x]; if (v < mn) mn = v;
+      }
       out[y * w + x] = mn;
     }
   }
@@ -1305,42 +1382,29 @@ function minFilter2D(src, w, h, radius) {
 }
 
 function boxBlur(src, w, h, r) {
-  const iw = w + 1;
-  const sat = new Float64Array((h + 1) * iw);
+  const iw = w + 1, sat = new Float64Array((h + 1) * iw);
   for (let y = 0; y < h; y++) {
-    let rowSum = 0;
-    for (let x = 0; x < w; x++) {
-      rowSum += src[y * w + x];
-      sat[(y + 1) * iw + (x + 1)] = sat[y * iw + (x + 1)] + rowSum;
-    }
+    let rs = 0;
+    for (let x = 0; x < w; x++) { rs += src[y * w + x]; sat[(y + 1) * iw + (x + 1)] = sat[y * iw + (x + 1)] + rs; }
   }
   const out = new Float64Array(w * h);
   for (let y = 0; y < h; y++) {
     const y0 = Math.max(0, y - r), y1 = Math.min(h - 1, y + r);
     for (let x = 0; x < w; x++) {
       const x0 = Math.max(0, x - r), x1 = Math.min(w - 1, x + r);
-      const sum = sat[(y1 + 1) * iw + (x1 + 1)] - sat[y0 * iw + (x1 + 1)] - sat[(y1 + 1) * iw + x0] + sat[y0 * iw + x0];
-      out[y * w + x] = sum / ((y1 - y0 + 1) * (x1 - x0 + 1));
+      out[y * w + x] = (sat[(y1 + 1) * iw + (x1 + 1)] - sat[y0 * iw + (x1 + 1)] - sat[(y1 + 1) * iw + x0] + sat[y0 * iw + x0]) / ((y1 - y0 + 1) * (x1 - x0 + 1));
     }
   }
   return out;
 }
 
 function guidedFilter(guide, src, w, h, r, eps) {
-  const n = w * h;
-  const meanI = boxBlur(guide, w, h, r);
-  const meanP = boxBlur(src, w, h, r);
+  const n = w * h, mI = boxBlur(guide, w, h, r), mP = boxBlur(src, w, h, r);
   const ip = new Float64Array(n), ii = new Float64Array(n);
   for (let i = 0; i < n; i++) { ip[i] = guide[i] * src[i]; ii[i] = guide[i] * guide[i]; }
-  const meanIp = boxBlur(ip, w, h, r);
-  const meanII = boxBlur(ii, w, h, r);
+  const mIp = boxBlur(ip, w, h, r), mII = boxBlur(ii, w, h, r);
   const a = new Float64Array(n), b = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    const covIp = meanIp[i] - meanI[i] * meanP[i];
-    const varI = meanII[i] - meanI[i] * meanI[i];
-    a[i] = covIp / (varI + eps);
-    b[i] = meanP[i] - a[i] * meanI[i];
-  }
+  for (let i = 0; i < n; i++) { a[i] = (mIp[i] - mI[i] * mP[i]) / (mII[i] - mI[i] * mI[i] + eps); b[i] = mP[i] - a[i] * mI[i]; }
   const mA = boxBlur(a, w, h, r), mB = boxBlur(b, w, h, r);
   const out = new Float64Array(n);
   for (let i = 0; i < n; i++) out[i] = mA[i] * guide[i] + mB[i];
@@ -1362,89 +1426,77 @@ function computeSobel(gray, w, h) {
 function percentile(arr, p) {
   if (!arr.length) return 0.5;
   const s = Float64Array.from(arr).sort();
-  const pos = (p / 100) * (s.length - 1);
-  const lo = Math.floor(pos), hi = Math.min(s.length - 1, lo + 1);
+  const pos = (p / 100) * (s.length - 1), lo = Math.floor(pos), hi = Math.min(s.length - 1, lo + 1);
   return s[lo] * (1 - (pos - lo)) + s[hi] * (pos - lo);
 }
 
 function analyzeOptical(imgData, rhPct, distKm) {
   const t0 = performance.now();
-  const d = imgData.data;
-  const n = W * H;
+  const d = imgData.data, n = W * H;
   const rA = new Float64Array(n), gA = new Float64Array(n), bA = new Float64Array(n);
   const gray = new Float64Array(n), minRgb = new Float64Array(n), sat = new Float64Array(n);
 
   for (let i = 0; i < n; i++) {
-    const r = d[i*4] / 255, g = d[i*4+1] / 255, b = d[i*4+2] / 255;
-    rA[i] = r; gA[i] = g; bA[i] = b;
-    gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-    const mn = Math.min(r, g, b), mx = Math.max(r, g, b);
-    minRgb[i] = mn;
-    sat[i] = mx > 1e-4 ? (mx - mn) / mx : 0;
+    const r = d[i*4]/255, g = d[i*4+1]/255, b = d[i*4+2]/255;
+    rA[i]=r; gA[i]=g; bA[i]=b;
+    gray[i] = 0.299*r + 0.587*g + 0.114*b;
+    const mn = Math.min(r,g,b), mx = Math.max(r,g,b);
+    minRgb[i] = mn; sat[i] = mx > 1e-4 ? (mx - mn)/mx : 0;
   }
 
-  // Prototype v1.0 Raw Global DCP
   const darkCh = minFilter2D(minRgb, W, H, 7);
   const idxArr = Array.from({length: n}, (_, i) => i).sort((a, b) => darkCh[b] - darkCh[a]);
   const nTop = Math.max(10, Math.floor(0.002 * n));
-  let a1r = 0, a1g = 0, a1b = 0;
+  let a1r=0, a1g=0, a1b=0;
   for (let k = 0; k < nTop; k++) { const id = idxArr[k]; a1r += rA[id]; a1g += gA[id]; a1b += bA[id]; }
-  a1r = Math.min(0.99, Math.max(0.55, a1r / nTop));
-  a1g = Math.min(0.99, Math.max(0.55, a1g / nTop));
-  a1b = Math.min(0.99, Math.max(0.55, a1b / nTop));
+  a1r = Math.min(0.99, Math.max(0.55, a1r/nTop));
+  a1g = Math.min(0.99, Math.max(0.55, a1g/nTop));
+  a1b = Math.min(0.99, Math.max(0.55, a1b/nTop));
 
   const normMin1 = new Float64Array(n);
-  for (let i = 0; i < n; i++) normMin1[i] = Math.min(rA[i] / a1r, gA[i] / a1g, bA[i] / a1b);
+  for (let i = 0; i < n; i++) normMin1[i] = Math.min(rA[i]/a1r, gA[i]/a1g, bA[i]/a1b);
   const dcNorm1 = minFilter2D(normMin1, W, H, 7);
   const tRaw = new Float64Array(n);
   let tRawSum = 0;
-  for (let i = 0; i < n; i++) { const v = Math.min(0.99, Math.max(0.04, 1 - 0.95 * dcNorm1[i])); tRaw[i] = v; tRawSum += v; }
+  for (let i = 0; i < n; i++) { const v = Math.min(0.99, Math.max(0.04, 1 - 0.95*dcNorm1[i])); tRaw[i] = v; tRawSum += v; }
   const meanTV1 = tRawSum / n;
-  const betaV1 = Math.max(0, -Math.log(Math.max(meanTV1, 0.04)) / 0.72 - 0.015);
+  const betaV1 = Math.max(0, -Math.log(Math.max(meanTV1, 0.04))/0.72 - 0.015);
   const pm25V1 = Math.max(2.0, betaV1 / (0.0048 * 1.34));
 
-  // Prototype v2.0 HazeLens Physics-Guided Pipeline
   const sobel = computeSobel(gray, W, H);
-  let hr = [], hg = [], hb = [];
+  let hr=[], hg=[], hb=[];
   for (let y = 0; y < H; y++) {
     const yf = y / H;
     if (yf < 0.30 || yf > 0.42) continue;
     for (let x = 0; x < W; x++) {
-      const i = y * W + x;
+      const i = y*W+x;
       if (!(gray[i] > 0.89 && sat[i] < 0.13) && sobel[i] < 0.05) { hr.push(rA[i]); hg.push(gA[i]); hb.push(bA[i]); }
     }
   }
   if (hr.length < 40) {
-    hr = []; hg = []; hb = [];
-    for (let y = Math.floor(0.30*H); y <= Math.min(H-1, Math.floor(0.43*H)); y++) {
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x;
-        if (!(gray[i] > 0.89 && sat[i] < 0.13)) { hr.push(rA[i]); hg.push(gA[i]); hb.push(bA[i]); }
-      }
-    }
+    hr=[]; hg=[]; hb=[];
+    for (let y = Math.floor(0.30*H); y <= Math.min(H-1, Math.floor(0.43*H)); y++)
+      for (let x = 0; x < W; x++) { const i = y*W+x; if (!(gray[i] > 0.89 && sat[i] < 0.13)) { hr.push(rA[i]); hg.push(gA[i]); hb.push(bA[i]); } }
   }
   if (hr.length < 20) {
-    hr = []; hg = []; hb = [];
-    for (let y = Math.floor(0.30*H); y <= Math.min(H-1, Math.floor(0.43*H)); y++) {
-      for (let x = 0; x < W; x++) { const i = y * W + x; hr.push(rA[i]); hg.push(gA[i]); hb.push(bA[i]); }
-    }
+    hr=[]; hg=[]; hb=[];
+    for (let y = Math.floor(0.30*H); y <= Math.min(H-1, Math.floor(0.43*H)); y++)
+      for (let x = 0; x < W; x++) { const i = y*W+x; hr.push(rA[i]); hg.push(gA[i]); hb.push(bA[i]); }
   }
 
   const rawAr = percentile(hr, 70), rawAg = percentile(hg, 70), rawAb = percentile(hb, 70);
   const blueExcess = rawAb - rawAr;
   let a2r = rawAr, a2g = rawAg, a2b = rawAb;
   if (blueExcess > 0.08) {
-    const cb = Math.min(1.0, (blueExcess - 0.08) / 0.14);
-    a2r = (1 - cb) * rawAr + cb * 0.88;
-    a2g = (1 - cb) * rawAg + cb * 0.91;
-    a2b = (1 - cb) * rawAb + cb * 0.95;
+    const cb = Math.min(1.0, (blueExcess - 0.08)/0.14);
+    a2r = (1-cb)*rawAr + cb*0.88; a2g = (1-cb)*rawAg + cb*0.91; a2b = (1-cb)*rawAb + cb*0.95;
   }
   a2r = Math.min(0.96, Math.max(0.68, a2r));
   a2g = Math.min(0.96, Math.max(0.68, a2g));
   a2b = Math.min(0.96, Math.max(0.68, a2b));
 
   const normMin2 = new Float64Array(n);
-  for (let i = 0; i < n; i++) normMin2[i] = Math.min(rA[i] / a2r, gA[i] / a2g, bA[i] / a2b);
+  for (let i = 0; i < n; i++) normMin2[i] = Math.min(rA[i]/a2r, gA[i]/a2g, bA[i]/a2b);
   const dcFine = minFilter2D(normMin2, W, H, 2);
   const tInit2 = new Float64Array(n);
   for (let i = 0; i < n; i++) tInit2[i] = Math.min(0.992, Math.max(0.008, 1 - dcFine[i]));
@@ -1452,51 +1504,47 @@ function analyzeOptical(imgData, rhPct, distKm) {
   const tGuided = new Float64Array(n);
   for (let i = 0; i < n; i++) tGuided[i] = Math.min(0.992, Math.max(0.008, tGuidedRaw[i]));
 
-  const aLum = Math.max(0.5, 0.299 * a2r + 0.587 * a2g + 0.114 * a2b);
+  const aLum = Math.max(0.5, 0.299*a2r + 0.587*a2g + 0.114*a2b);
   const roiMask = new Uint8Array(n);
   let roiCount = 0;
   for (let y = 0; y < H; y++) {
     const yf = y / H;
     if (yf < 0.50 || yf > 0.68) continue;
     for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      const isPureSky = (gray[i] / aLum > 0.985) && (sobel[i] < 0.012) && (yf < 0.56);
-      if (!isPureSky) { roiMask[i] = 1; roiCount++; }
+      const i = y*W+x;
+      if (!((gray[i]/aLum > 0.985) && (sobel[i] < 0.012) && (yf < 0.56))) { roiMask[i]=1; roiCount++; }
     }
   }
   if (roiCount < 0.04 * n) {
     roiCount = 0;
     for (let y = 0; y < H; y++) {
-      const inside = (y / H >= 0.52 && y / H <= 0.69) ? 1 : 0;
-      for (let x = 0; x < W; x++) { roiMask[y * W + x] = inside; roiCount += inside; }
+      const inside = (y/H >= 0.52 && y/H <= 0.69) ? 1 : 0;
+      for (let x = 0; x < W; x++) { roiMask[y*W+x] = inside; roiCount += inside; }
     }
   }
 
   const roiDc = [];
   for (let i = 0; i < n; i++) if (roiMask[i]) roiDc.push(1 - tGuided[i]);
   const dcAnchor = percentile(roiDc, 18);
-  const tAnchor = Math.min(0.995, Math.max(0.010, (1 - dcAnchor) / 0.88));
-  const betaExt = Math.max(0.015, -Math.log(tAnchor) / Math.max(distKm, 0.25));
+  const tAnchor = Math.min(0.995, Math.max(0.010, (1 - dcAnchor)/0.88));
+  const betaExt = Math.max(0.015, -Math.log(tAnchor)/Math.max(distKm, 0.25));
   const fRh = hanelRhFactor(rhPct);
-  const pmPhys = Math.max(0, betaExt - 0.015) / (0.0048 * fRh);
+  const pmPhys = Math.max(0, betaExt - 0.015)/(0.0048 * fRh);
   const pm25V2 = Math.min(350, Math.max(3, pmPhys * CALIB_SLOPE + CALIB_INTERCEPT));
-  const visKm = Math.min(25.0, 3.912 / Math.max(betaExt, 0.015));
+  const visKm = Math.min(25.0, 3.912/Math.max(betaExt, 0.015));
 
   return {
-    pm25V1: Math.round(pm25V1 * 10) / 10,
-    pm25V2: Math.round(pm25V2 * 10) / 10,
-    tRaw, tGuided, darkCh, roiMask,
-    tAnchor, meanTV1, fRh, betaExt, visKm,
-    roiCovPct: (roiCount / n) * 100,
+    pm25V1: Math.round(pm25V1*10)/10,
+    pm25V2: Math.round(pm25V2*10)/10,
+    tRaw, tGuided, darkCh, roiMask, tAnchor, meanTV1, fRh, betaExt, visKm,
+    roiCovPct: (roiCount/n)*100,
     ms: Math.max(1, Math.round(performance.now() - t0))
   };
 }
 
 const VIRIDIS = [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
 function viridisRgb(v) {
-  const c = Math.min(1, Math.max(0, v)) * (VIRIDIS.length - 1);
-  const i = Math.min(VIRIDIS.length - 2, Math.floor(c));
-  const t = c - i;
+  const c = Math.min(1, Math.max(0, v)) * (VIRIDIS.length - 1), i = Math.min(VIRIDIS.length - 2, Math.floor(c)), t = c - i;
   return [
     Math.round(VIRIDIS[i][0] + (VIRIDIS[i+1][0] - VIRIDIS[i][0]) * t),
     Math.round(VIRIDIS[i][1] + (VIRIDIS[i+1][1] - VIRIDIS[i][1]) * t),
@@ -1505,40 +1553,32 @@ function viridisRgb(v) {
 }
 
 function drawScalarMap(ctx, arr, roiMask, drawRoiBorder) {
-  const out = ctx.createImageData(W, H);
-  const d = out.data;
+  const out = ctx.createImageData(W, H), d = out.data;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const i = y * W + x;
+      const i = y*W+x;
       const border = drawRoiBorder && roiMask && roiMask[i] && ((y > 0 && !roiMask[(y-1)*W+x]) || (y < H-1 && !roiMask[(y+1)*W+x]));
       if (border) { d[i*4]=255; d[i*4+1]=255; d[i*4+2]=255; d[i*4+3]=255; }
-      else {
-        const [r,g,b] = viridisRgb(arr[i]);
-        d[i*4]=r; d[i*4+1]=g; d[i*4+2]=b; d[i*4+3]=255;
-      }
+      else { const [r,g,b] = viridisRgb(arr[i]); d[i*4]=r; d[i*4+1]=g; d[i*4+2]=b; d[i*4+3]=255; }
     }
   }
   ctx.putImageData(out, 0, 0);
 }
 
 function drawRoiOverlay(ctx, baseImgData, roiMask) {
-  const out = ctx.createImageData(W, H);
-  const s = baseImgData.data, d = out.data;
+  const out = ctx.createImageData(W, H), s = baseImgData.data, d = out.data;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const i = y * W + x;
+      const i = y*W+x;
       const border = roiMask[i] && ((y > 0 && !roiMask[(y-1)*W+x]) || (y < H-1 && !roiMask[(y+1)*W+x]));
       if (border) { d[i*4]=255; d[i*4+1]=255; d[i*4+2]=255; d[i*4+3]=255; }
       else if (roiMask[i]) {
-        d[i*4] = Math.round(s[i*4]*0.64 + 21*0.36);
-        d[i*4+1] = Math.round(s[i*4+1]*0.64 + 168*0.36);
-        d[i*4+2] = Math.round(s[i*4+2]*0.64 + 78*0.36);
+        d[i*4] = Math.round(s[i*4]*0.64 + 16*0.36);
+        d[i*4+1] = Math.round(s[i*4+1]*0.64 + 185*0.36);
+        d[i*4+2] = Math.round(s[i*4+2]*0.64 + 129*0.36);
         d[i*4+3] = 255;
       } else {
-        d[i*4] = Math.round(s[i*4]*0.62);
-        d[i*4+1] = Math.round(s[i*4+1]*0.62);
-        d[i*4+2] = Math.round(s[i*4+2]*0.66);
-        d[i*4+3] = 255;
+        d[i*4] = Math.round(s[i*4]*0.60); d[i*4+1] = Math.round(s[i*4+1]*0.60); d[i*4+2] = Math.round(s[i*4+2]*0.65); d[i*4+3] = 255;
       }
     }
   }
@@ -1546,15 +1586,14 @@ function drawRoiOverlay(ctx, baseImgData, roiMask) {
 }
 
 function iconSvg(kind, color) {
-  if (kind === "run") return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-6 2 2 3-4"/><path d="M9 11.5 11.5 9l4 2.5 2.5-2"/></svg>`;
-  if (kind === "mask") return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10c0-1.5 3-2.5 7-2.5s7 1 7 2.5v3.5c0 3-3.1 5-7 5s-7-2-7-5V10z"/><path d="M5 10.5H3a1.5 1.5 0 0 0 0 3h2"/><path d="M19 10.5h2a1.5 1.5 0 0 1 0 3h-2"/></svg>`;
-  return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>`;
+  if (kind === "run") return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-6 2 2 3-4"/><path d="M9 11.5 11.5 9l4 2.5 2.5-2"/></svg>`;
+  if (kind === "mask") return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10c0-1.5 3-2.5 7-2.5s7 1 7 2.5v3.5c0 3-3.1 5-7 5s-7-2-7-5V10z"/><path d="M5 10.5H3a1.5 1.5 0 0 0 0 3h2"/><path d="M19 10.5h2a1.5 1.5 0 0 1 0 3h-2"/></svg>`;
+  return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>`;
 }
 
 function renderAll() {
   if (!state.imgData) return;
   const res = analyzeOptical(state.imgData, state.rh, state.distKm);
-  state.lastRes = res;
 
   const baseCtx = document.getElementById("baseCanvas").getContext("2d");
   const overEl = document.getElementById("overlayCanvas");
@@ -1564,7 +1603,6 @@ function renderAll() {
   const splitEl = document.getElementById("splitOverlay");
   const hudL = document.getElementById("hudLeft");
   const hudR = document.getElementById("hudRight");
-  document.getElementById("hudSpeed").textContent = `${W}×${H} · ${res.ms} ms JS`;
 
   if (state.layer === "split") {
     overEl.style.display = "block";
@@ -1574,133 +1612,104 @@ function renderAll() {
     splitEl.style.display = "block";
     document.getElementById("splitDivider").style.left = pct + "%";
     document.getElementById("splitKnob").style.left = pct + "%";
-    hudL.textContent = "Original Sky RGB";
-    hudR.style.display = "block";
-    hudR.textContent = state.version === 2 ? "v2.0 Guided Map t(x)" : "v1.0 Raw Patch t(x)";
+    hudL.textContent = "Original RGB";
+    hudR.textContent = `${state.version === 2 ? "v2.0 Guided t(x)" : "v1.0 Coarse t(x)"} · ${res.ms} ms`;
   } else if (state.layer === "original") {
     overEl.style.display = "none";
     splitEl.style.display = "none";
     hudL.textContent = "Original Horizon Photo";
-    hudR.style.display = "none";
+    hudR.textContent = `320×200 · ${res.ms} ms`;
   } else if (state.layer === "roi") {
-    overEl.style.display = "block";
-    overEl.style.clipPath = "none";
+    overEl.style.display = "block"; overEl.style.clipPath = "none";
     drawRoiOverlay(overCtx, state.imgData, res.roiMask);
     splitEl.style.display = "none";
-    hudL.textContent = "Cloud-Free Mid-Horizon ROI (Green)";
-    hudR.style.display = "none";
+    hudL.textContent = "Cloud-Free Horizon ROI";
+    hudR.textContent = `${res.roiCovPct.toFixed(1)}% locked · ${res.ms} ms`;
   } else if (state.layer === "trans") {
-    overEl.style.display = "block";
-    overEl.style.clipPath = "none";
+    overEl.style.display = "block"; overEl.style.clipPath = "none";
     drawScalarMap(overCtx, state.version === 2 ? res.tGuided : res.tRaw, res.roiMask, state.version === 2);
     splitEl.style.display = "none";
-    hudL.textContent = state.version === 2 ? "v2.0 Guided Transmission Map t(x)" : "v1.0 Coarse Patch Map t(x)";
-    hudR.style.display = "none";
+    hudL.textContent = state.version === 2 ? "Guided Map t(x)" : "Raw Patch Map t(x)";
+    hudR.textContent = state.version === 2
+      ? `t_ROI ${res.tAnchor.toFixed(3)} · ${res.ms} ms`
+      : `t_raw ${res.meanTV1.toFixed(3)} · ${res.ms} ms`;
   } else {
-    overEl.style.display = "block";
-    overEl.style.clipPath = "none";
+    overEl.style.display = "block"; overEl.style.clipPath = "none";
     drawScalarMap(overCtx, res.darkCh, null, false);
     splitEl.style.display = "none";
-    hudL.textContent = "15×15 Dark Channel Prior Map";
-    hudR.style.display = "none";
+    hudL.textContent = "15×15 Dark Channel";
+    hudR.textContent = `320×200 · ${res.ms} ms`;
   }
 
-  // Update Hero AQI Card
   const activePm = state.version === 2 ? res.pm25V2 : res.pm25V1;
   const ispu = pm25ToIspu(activePm);
-  document.getElementById("heroTint").style.background = ispu.color;
-  document.getElementById("modeBadge").textContent = state.version === 2
-    ? "ESTIMATED SURFACE PM₂.₅ · V2.0 PHYSICS-GUIDED"
-    : "RAW BASELINE PM₂.₅ · V1.0 UNCORRECTED DCP";
+  document.body.className = "tier-" + ispu.level;
+  document.getElementById("statusDot").style.background = ispu.color;
+  document.getElementById("vfDot").style.background = ispu.color;
   const pill = document.getElementById("statusPill");
-  pill.style.background = ispu.soft;
-  pill.style.color = ispu.color;
-  pill.style.borderColor = ispu.color + "33";
-  document.getElementById("statusText").textContent = ispu.label;
+  pill.textContent = ispu.label; pill.style.background = ispu.soft; pill.style.color = ispu.color;
+  document.getElementById("heroHeadline").textContent = ispu.headline;
   document.getElementById("pmNumber").textContent = activePm.toFixed(1);
   const whoEl = document.getElementById("whoMult");
-  whoEl.textContent = `${(activePm / 5.0).toFixed(1)}× WHO 5 µg/m³`;
+  whoEl.textContent = `${(activePm / 5.0).toFixed(1)}× WHO limit`;
   whoEl.style.color = ispu.color;
+  document.getElementById("modeSub").textContent = state.version === 2 ? "v2.0 Physics-Guided" : "v1.0 Uncorrected DCP";
   document.getElementById("aqiSummary").textContent = ispu.summary;
   document.getElementById("spectrumPin").style.left = Math.min(98, Math.max(2, (activePm / 300) * 100)) + "%";
 
-  const ispu1 = pm25ToIspu(res.pm25V1);
-  const ispu2 = pm25ToIspu(res.pm25V2);
-  document.getElementById("deltaBanner").innerHTML = `
-    <span><strong>v1.0 Raw:</strong> <span class="bad-txt num">${res.pm25V1.toFixed(1)} µg/m³</span> (${ispu1.label.split(" · ")[0]})</span>
-    <span>→</span>
-    <span><strong>v2.0 HazeLens:</strong> <span class="good-txt num">${res.pm25V2.toFixed(1)} µg/m³</span> (${ispu2.label.split(" · ")[0]})</span>
-  `;
+  const i1 = pm25ToIspu(res.pm25V1), i2 = pm25ToIspu(res.pm25V2);
+  document.getElementById("compareLeft").innerHTML =
+    `<strong>v1.0:</strong> <span class="bad-txt num">${res.pm25V1.toFixed(1)}</span> (${i1.label.split(" · ")[0]}) &nbsp;→&nbsp; <strong>v2.0:</strong> <span class="good-txt num">${res.pm25V2.toFixed(1)} µg/m³</span> (${i2.label.split(" · ")[0]})`;
 
-  // Update Guidance
   document.getElementById("adviceList").innerHTML = ispu.advice.map(([ic, title, desc]) => `
-    <div class="advice-item">
-      <div class="advice-icon" style="background:${ispu.soft}">${iconSvg(ic, ispu.color)}</div>
-      <div><strong>${title}</strong><p>${desc}</p></div>
+    <div class="g-row">
+      <div class="g-ico" style="background:${ispu.soft}">${iconSvg(ic, ispu.color)}</div>
+      <div><strong>${title}</strong><span>${desc}</span></div>
     </div>
   `).join("");
 
-  // Update Telemetry
-  const gtEl = document.getElementById("gtTag");
-  if (state.truePm25 != null) {
-    const err = Math.abs(activePm - state.truePm25).toFixed(1);
-    gtEl.textContent = `Ground Truth ${state.truePm25} µg/m³ (Err ${err})`;
-  } else {
-    gtEl.textContent = "Real Smartphone Field Capture";
-  }
+  document.getElementById("rhLabel").textContent = `${state.rh}% · f(RH) ${res.fRh.toFixed(2)}×`;
+  document.getElementById("distLabel").textContent = `${state.distKm.toFixed(2)} km`;
 
-  document.getElementById("telemetryList").innerHTML = [
-    ["Guided Horizon Transmission t_ROI", res.tAnchor.toFixed(3)],
-    ["Hänel Hygroscopic Growth f(RH)", `${res.fRh.toFixed(2)}× (RH ${state.rh}%)`],
-    ["Extinction Coefficient β_ext", `${res.betaExt.toFixed(4)} km⁻¹`],
-    ["Cloud-Free Horizon ROI Coverage", `${res.roiCovPct.toFixed(1)}% valid horizon`],
-    ["Koschmieder Visual Range", `${res.visKm.toFixed(1)} km`],
-    ["On-Device Inference Latency", `${res.ms} ms (0 KB uploaded)`]
-  ].map(([k, v]) => `<div class="kv-row"><span>${k}</span><strong class="mono">${v}</strong></div>`).join("");
+  const isV2 = state.version === 2;
+  document.getElementById("telemetryStrip").innerHTML = [
+    [isV2 ? "t_ROI" : "t_raw", (isV2 ? res.tAnchor : res.meanTV1).toFixed(3)],
+    ["f(RH)", isV2 ? res.fRh.toFixed(2) + "×" : "1.00× (off)"],
+    ["β_ext", res.betaExt.toFixed(3)],
+    ["Visibility", res.visKm.toFixed(1) + " km"],
+    ["Latency", res.ms + " ms"]
+  ].map(([k, v]) => `<div class="tel-item"><span>${k}</span><strong>${v}</strong></div>`).join("");
 
-  // Update Lab Tab simultaneously
+  // Sync Lab View
   document.getElementById("labSceneTitle").textContent = document.getElementById("sceneTitle").textContent;
-  document.getElementById("labSceneMeta").textContent = `Tropical RH ${state.rh}% · Landmark Distance ${state.distKm.toFixed(2)} km · Exact same 320×200 RGB pixels`;
+  document.getElementById("labSceneMeta").textContent = `RH ${state.rh}% · Landmark ${state.distKm.toFixed(2)} km · Identical 320×200 RGB input`;
   drawScalarMap(document.getElementById("labCanvasV1").getContext("2d"), res.tRaw, null, false);
   drawScalarMap(document.getElementById("labCanvasV2").getContext("2d"), res.tGuided, res.roiMask, true);
-  const p1 = document.getElementById("labV1Pill");
-  p1.textContent = ispu1.label; p1.style.background = ispu1.soft; p1.style.color = ispu1.color;
-  const p2 = document.getElementById("labV2Pill");
-  p2.textContent = ispu2.label; p2.style.background = ispu2.soft; p2.style.color = ispu2.color;
+  const p1 = document.getElementById("labV1Pill"); p1.textContent = i1.label; p1.style.background = i1.soft; p1.style.color = i1.color;
+  const p2 = document.getElementById("labV2Pill"); p2.textContent = i2.label; p2.style.background = i2.soft; p2.style.color = i2.color;
   document.getElementById("labV1Num").textContent = `${res.pm25V1.toFixed(1)} µg/m³`;
   document.getElementById("labV2Num").textContent = `${res.pm25V2.toFixed(1)} µg/m³`;
-  document.getElementById("labV1Meta").innerHTML = `Mean t_raw: <strong>${res.meanTV1.toFixed(3)}</strong><br/>No cloud / RH correction`;
-  document.getElementById("labV2Meta").innerHTML = `t_ROI: <strong>${res.tAnchor.toFixed(3)}</strong><br/>f(RH) = <strong>${res.fRh.toFixed(2)}×</strong>`;
+  document.getElementById("labV1Meta").textContent = `t_raw ${res.meanTV1.toFixed(3)}`;
+  document.getElementById("labV2Meta").textContent = `t_ROI ${res.tAnchor.toFixed(3)} · f(RH) ${res.fRh.toFixed(2)}×`;
 }
 
 function loadImageToEngine(srcUrl, meta) {
   const img = new Image();
   img.onload = () => {
-    const tmp = document.createElement("canvas");
-    tmp.width = W; tmp.height = H;
+    const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
     const ctx = tmp.getContext("2d");
-    // Center-crop to 16:10 preserving natural aspect ratio without stretching
-    const targetAspect = W / H;
-    const srcAspect = img.width / img.height;
+    const ta = W / H, sa = img.width / img.height;
     let sx = 0, sy = 0, sw = img.width, sh = img.height;
-    if (srcAspect > targetAspect) {
-      sw = img.height * targetAspect;
-      sx = (img.width - sw) / 2;
-    } else if (srcAspect < targetAspect) {
-      sh = img.width / targetAspect;
-      sy = (img.height - sh) * 0.42;
-    }
+    if (sa > ta) { sw = img.height * ta; sx = (img.width - sw) / 2; }
+    else if (sa < ta) { sh = img.width / ta; sy = (img.height - sh) * 0.42; }
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
     state.imgData = ctx.getImageData(0, 0, W, H);
     if (meta) {
-      document.getElementById("sceneTag").textContent = meta.tag;
       document.getElementById("sceneTitle").textContent = meta.name;
-      document.getElementById("sceneNote").textContent = meta.note;
+      document.getElementById("sceneNoteInline").textContent = meta.subtitle || meta.note;
       state.rh = meta.rh; state.distKm = meta.distKm; state.truePm25 = meta.truePm25;
       document.getElementById("rhSlider").value = meta.rh;
       document.getElementById("distSlider").value = meta.distKm;
-      document.getElementById("rhLabel").textContent = meta.rh + "%";
-      document.getElementById("distLabel").textContent = meta.distKm.toFixed(2) + " km";
     }
     renderAll();
   };
@@ -1712,20 +1721,20 @@ function selectPreset(idx) {
   const p = presets[idx];
   if (!p) return;
   state.presetIdx = idx;
-  document.querySelectorAll(".preset-card").forEach((el, i) => el.classList.toggle("active", i === idx));
+  document.querySelectorAll(".film-tile").forEach((el, i) => el.classList.toggle("active", i === idx));
   loadImageToEngine(p.dataUrl, p);
 }
 
 function setVersion(v) {
   state.version = v;
-  document.getElementById("btnV1").className = "ver-btn" + (v === 1 ? " active-v1" : "");
-  document.getElementById("btnV2").className = "ver-btn" + (v === 2 ? " active-v2" : "");
+  document.getElementById("btnV1").className = "dock-vbtn" + (v === 1 ? " v1-on" : "");
+  document.getElementById("btnV2").className = "dock-vbtn" + (v === 2 ? " v2-on" : "");
   renderAll();
 }
 
 function setLayer(layer) {
   state.layer = layer;
-  document.querySelectorAll(".layer-pill").forEach(el => el.classList.toggle("active", el.dataset.layer === layer));
+  document.querySelectorAll(".dock-btn").forEach(el => el.classList.toggle("active", el.dataset.layer === layer));
   renderAll();
 }
 
@@ -1734,17 +1743,40 @@ function setDist(v) { document.getElementById("distSlider").value = v; onParamsC
 function onParamsChanged() {
   state.rh = parseInt(document.getElementById("rhSlider").value, 10);
   state.distKm = parseFloat(document.getElementById("distSlider").value);
-  document.getElementById("rhLabel").textContent = state.rh + "%";
-  document.getElementById("distLabel").textContent = state.distKm.toFixed(2) + " km";
   renderAll();
 }
 
 function switchView(name) {
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
-  document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t.dataset.view === name));
+  document.querySelectorAll(".nav-link").forEach(t => t.classList.toggle("active", t.dataset.view === name));
 }
 
-// Interactive split-lens drag
+function renderBenchTable(site) {
+  const all = (window.HAZELENS_BENCH && window.HAZELENS_BENCH.rows) || [];
+  const rows = site === "ALL" ? all : all.filter(r => r.Scene === site);
+  document.getElementById("valTableBody").innerHTML = rows.map(r => `
+    <tr>
+      <td class="mono">${r.Test_ID}</td>
+      <td><strong>${String(r.Scene || "").replace(/_/g, " ")}</strong></td>
+      <td>${r.Sky_Condition}</td>
+      <td class="num">${r.RH_Pct}%</td>
+      <td class="num"><strong>${r.True_PM25_ugm3}</strong></td>
+      <td class="num bad-txt">${r.v1_Pred_PM25}</td>
+      <td class="num good-txt"><strong>${r.v2_Pred_PM25}</strong></td>
+      <td class="num bad-txt">${r.v1_AbsError}</td>
+      <td class="num good-txt">${r.v2_AbsError}</td>
+      <td><strong class="${r.v2_ISPU_Match === 'Yes' ? 'good-txt' : ''}">${r.v2_ISPU_Match}</strong></td>
+    </tr>
+  `).join("");
+}
+
+function filterBench(site, btn) {
+  document.querySelectorAll(".f-pill").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderBenchTable(site);
+}
+
+// Smooth split-lens drag
 (function initSplitDrag() {
   const frame = document.getElementById("canvasFrame");
   let dragging = false;
@@ -1757,14 +1789,13 @@ function switchView(name) {
     document.getElementById("splitKnob").style.left = pct + "%";
   }
   frame.addEventListener("pointerdown", e => {
-    if (state.layer !== "split") return;
+    if (state.layer !== "split" || e.target.closest(".vf-dock")) return;
     dragging = true; frame.setPointerCapture(e.pointerId); move(e.clientX);
   });
   frame.addEventListener("pointermove", e => { if (dragging) move(e.clientX); });
   frame.addEventListener("pointerup", () => { dragging = false; });
 })();
 
-// Upload & Live Camera Modal
 function openScanModal() { document.getElementById("scanModal").classList.add("open"); }
 function closeScanModal() { stopLiveWebcam(); document.getElementById("scanModal").classList.remove("open"); }
 function triggerUpload() { closeScanModal(); document.getElementById("fileInput").click(); }
@@ -1774,11 +1805,10 @@ document.getElementById("fileInput").addEventListener("change", e => {
   if (!f) return;
   const reader = new FileReader();
   reader.onload = ev => {
-    document.querySelectorAll(".preset-card").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".film-tile").forEach(el => el.classList.remove("active"));
     loadImageToEngine(ev.target.result, {
-      tag: "LIVE USER PHOTO",
       name: f.name.replace(/\.[^.]+$/, ""),
-      note: "Live uploaded smartphone photo analyzed 100% locally in your browser via Koschmieder + Guided Filter + Hänel f(RH).",
+      subtitle: "Live uploaded smartphone photo · Analyzed 100% locally on-device",
       rh: state.rh, distKm: state.distKm, truePm25: null
     });
     switchView("inspect");
@@ -1788,9 +1818,7 @@ document.getElementById("fileInput").addEventListener("change", e => {
 
 async function startLiveWebcam() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    closeScanModal();
-    document.getElementById("camInput").click();
-    return;
+    closeScanModal(); document.getElementById("camInput").click(); return;
   }
   try {
     state.camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
@@ -1799,8 +1827,7 @@ async function startLiveWebcam() {
     document.getElementById("scanOptions").style.display = "none";
     document.getElementById("camActions").style.display = "flex";
   } catch (_) {
-    closeScanModal();
-    document.getElementById("camInput").click();
+    closeScanModal(); document.getElementById("camInput").click();
   }
 }
 
@@ -1818,30 +1845,38 @@ function captureWebcamFrame() {
   c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
   const url = c.toDataURL("image/jpeg", 0.92);
   closeScanModal();
-  document.querySelectorAll(".preset-card").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".film-tile").forEach(el => el.classList.remove("active"));
   loadImageToEngine(url, {
-    tag: "LIVE CAMERA CAPTURE",
-    name: "Live Horizon Scan",
-    note: "Captured directly from your device camera and evaluated offline via HazeLens v2.0.",
+    name: "Live Camera Capture",
+    subtitle: "Captured directly from your device camera · Offline physics",
     rh: state.rh, distKm: state.distKm, truePm25: null
   });
   switchView("inspect");
 }
 
-// Init Presets + Validation Table + Phone Preview
 (function bootstrap() {
   const presets = window.HAZELENS_PRESETS || [];
-  const grid = document.getElementById("presetGrid");
-  grid.innerHTML = presets.map((p, i) => `
-    <button class="preset-card ${i===0?'active':''}" onclick="selectPreset(${i})">
-      <img class="preset-thumb" src="${p.dataUrl}" alt="${p.name}" />
-      <div class="preset-body">
-        <span class="preset-kicker">${p.tag}</span>
-        <span class="preset-name">${p.name}</span>
-        <span class="preset-sub">${p.subtitle}</span>
+  document.getElementById("presetGrid").innerHTML = presets.map((p, i) => `
+    <button class="film-tile ${i===0?'active':''}" onclick="selectPreset(${i})">
+      <img src="${p.dataUrl}" alt="${p.name}" />
+      <div class="film-grad"></div>
+      <div class="film-meta">
+        <span class="film-badge">${p.tag}</span>
+        <strong>${p.name}</strong>
+        <small>${p.rh}% RH · ${p.distKm} km horizon landmark</small>
       </div>
     </button>
-  `).join("");
+  `).join("") + `
+    <button class="film-upload" onclick="openScanModal()">
+      <span class="fu-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </span>
+      <span class="fu-text">
+        <strong>Analyze Your Own Real Sky</strong>
+        <span>Upload any smartphone photo or capture live via camera — 100% offline.</span>
+      </span>
+    </button>
+  `;
   if (presets[0]) {
     document.getElementById("phonePreviewImg").src = presets[0].dataUrl;
     const qp = new URLSearchParams(window.location.search);
@@ -1851,22 +1886,7 @@ function captureWebcamFrame() {
     if (qp.has("view")) switchView(qp.get("view"));
     selectPreset(Number.isFinite(pIdx) && presets[pIdx] ? pIdx : 0);
   }
-
-  const rows = (window.HAZELENS_BENCH && window.HAZELENS_BENCH.rows) || [];
-  document.getElementById("valTableBody").innerHTML = rows.map((r, i) => `
-    <tr>
-      <td class="mono">${i + 1}</td>
-      <td><strong>${String(r.Scene || "").replace(/_/g, " ")}</strong></td>
-      <td>${r.Sky_Condition || ""}</td>
-      <td class="num">${r.RH_Pct}%</td>
-      <td class="num"><strong>${r.True_PM25_ugm3}</strong></td>
-      <td class="num bad-txt">${r.v1_Pred_PM25}</td>
-      <td class="num good-txt"><strong>${r.v2_Pred_PM25}</strong></td>
-      <td class="num bad-txt">${r.v1_AbsError}</td>
-      <td class="num good-txt">${r.v2_AbsError}</td>
-      <td><strong class="${r.v2_ISPU_Match === 'Yes' ? 'good-txt' : 'warn-txt'}">${r.v2_ISPU_Match}</strong></td>
-    </tr>
-  `).join("");
+  renderBenchTable("ALL");
 })();
 </script>
 </body>

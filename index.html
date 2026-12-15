@@ -1121,8 +1121,8 @@
     .autosense-top { padding: 12px 13px; gap: 10px; }
     .as-pills { width: 100%; gap: 7px; }
     .as-chip { width: 100%; justify-content: space-between; font-size: 11.5px; padding: 6px 10px; }
-    .as-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-    .as-btn { justify-content: center; padding: 8px 8px; font-size: 11px; }
+    .as-actions { width: 100%; display: flex; }
+    .as-btn { flex: 1; justify-content: center; padding: 8px 12px; font-size: 11.5px; }
     .instrument-bar { padding: 14px; gap: 16px; }
     .telemetry-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
     .tel-item strong { font-size: 13.5px; }
@@ -1313,19 +1313,15 @@
         </div>
       </div>
 
-      <!-- Zero-Effort Auto-Sense Bar (100% Offline Pixel Depth + Hybrid Offline-First RH!) -->
+      <!-- Zero-Effort Auto-Sense Bar (100% Automatic Offline CV Depth + Auto-Sync GPS/Offline-Clock RH!) -->
       <div class="autosense-shell">
         <div class="autosense-top">
           <div class="as-pills">
-            <span class="as-badge"><span class="as-live-dot"></span><span>Auto-Sense · Offline-First</span></span>
-            <span class="as-chip"><span>Horizon</span> <strong id="autoDistText">Distant Ridge · 3.0 km</strong> <em id="autoDistTag">Auto</em></span>
-            <span class="as-chip"><span>Humidity</span> <strong class="num" id="autoRhText">74% RH · 1.76×</strong> <em id="autoRhTag">Field</em></span>
+            <span class="as-badge"><span class="as-live-dot"></span><span id="autoSyncBadge">Auto-Sync · Offline-First</span></span>
+            <span class="as-chip"><span>Horizon</span> <strong id="autoDistText">Open Coast / Ridge · 3.00 km</strong> <em id="autoDistTag">Auto CV</em></span>
+            <span class="as-chip" style="cursor:pointer" onclick="syncLiveGpsRh(false)" title="Auto-synced in background · Tap to refresh GPS RH"><span>Humidity</span> <strong class="num" id="autoRhText">74% RH · 1.76×</strong> <em id="autoRhTag">Field Photo</em></span>
           </div>
           <div class="as-actions">
-            <button class="as-btn" id="gpsSyncBtn" onclick="syncLiveGpsRh()" title="Optional GPS live humidity (cached for offline use)">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-              <span id="gpsBtnLabel">Sync GPS RH</span>
-            </button>
             <button class="as-btn" id="tuneToggleBtn" onclick="toggleTuneDrawer()">
               <span>Manual Tune</span>
               <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
@@ -2196,43 +2192,47 @@ function getSmartAutoRh() {
   return { rh: offlineTropicalRhEstimate(), source: "Offline Clock" };
 }
 
-async function syncLiveGpsRh() {
-  const lbl = document.getElementById("gpsBtnLabel");
+async function syncLiveGpsRh(silentBackground) {
+  const badge = document.getElementById("autoSyncBadge");
   if (!navigator.onLine) {
-    const off = getSmartAutoRh();
-    state.rh = off.rh; state.rhSource = off.source;
-    document.getElementById("rhSlider").value = off.rh;
-    lbl.textContent = "Offline Mode";
-    renderAll(false);
-    setTimeout(() => { lbl.textContent = "Sync GPS RH"; }, 2200);
+    if (!silentBackground) {
+      const off = getSmartAutoRh();
+      state.rh = off.rh; state.rhSource = off.source;
+      document.getElementById("rhSlider").value = off.rh;
+      renderAll(false);
+    }
+    if (badge) badge.textContent = "Offline Mode · Auto";
     return;
   }
-  lbl.textContent = "Locating...";
   try {
     const pos = await new Promise((resolve, reject) => {
       if (!navigator.geolocation) return reject(new Error("No GPS"));
-      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 6500, maximumAge: 300000 });
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5500, maximumAge: 600000 });
     });
     const lat = pos.coords.latitude.toFixed(4), lon = pos.coords.longitude.toFixed(4);
     const resp = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=relative_humidity_2m`);
     const json = await resp.json();
     const liveRh = Math.round(json && json.current && json.current.relative_humidity_2m);
     if (!Number.isFinite(liveRh)) throw new Error("No RH");
-    state.rh = Math.min(94, Math.max(30, liveRh));
-    state.rhSource = "GPS Live";
-    document.getElementById("rhSlider").value = state.rh;
-    try { localStorage.setItem("hazelens_cached_rh", JSON.stringify({ rh: state.rh, ts: Date.now() })); } catch (_) {}
-    lbl.textContent = `Synced ${state.rh}%`;
-    triggerScanSweep();
-    renderAll(false);
-    setTimeout(() => { lbl.textContent = "Sync GPS RH"; }, 2600);
+    const clamped = Math.min(94, Math.max(30, liveRh));
+    try { localStorage.setItem("hazelens_cached_rh", JSON.stringify({ rh: clamped, ts: Date.now() })); } catch (_) {}
+    if (badge) badge.textContent = `Auto-Sync · GPS ${clamped}%`;
+    // Apply immediately when user is scanning their own photo or tapped Humidity chip!
+    if (!silentBackground || state.isUserPhoto) {
+      state.rh = clamped;
+      state.rhSource = "GPS Live";
+      document.getElementById("rhSlider").value = clamped;
+      if (!silentBackground) triggerScanSweep();
+      renderAll(false);
+    }
   } catch (_) {
-    const off = getSmartAutoRh();
-    state.rh = off.rh; state.rhSource = off.source;
-    document.getElementById("rhSlider").value = off.rh;
-    lbl.textContent = `${off.source} ${off.rh}%`;
-    renderAll(false);
-    setTimeout(() => { lbl.textContent = "Sync GPS RH"; }, 2400);
+    if (badge) badge.textContent = "Auto-Sync · Offline-First";
+    if (!silentBackground) {
+      const off = getSmartAutoRh();
+      state.rh = off.rh; state.rhSource = off.source;
+      document.getElementById("rhSlider").value = off.rh;
+      renderAll(false);
+    }
   }
 }
 
@@ -2259,6 +2259,7 @@ function loadImageToEngine(srcUrl, meta, instant) {
     // Run 100% Offline Pixel-Geometry Auto-Depth estimator on every photo!
     const autoD = autoEstimateHorizonDepth(state.imgData);
     if (meta && !meta.autoSense) {
+      state.isUserPhoto = false;
       document.getElementById("sceneTitle").textContent = meta.name;
       document.getElementById("sceneNoteInline").textContent = meta.subtitle || meta.note;
       state.rh = meta.rh; state.distKm = meta.distKm;
@@ -2268,15 +2269,17 @@ function loadImageToEngine(srcUrl, meta, instant) {
       document.getElementById("rhSlider").value = meta.rh;
       document.getElementById("distSlider").value = meta.distKm;
     } else if (meta && meta.autoSense) {
+      state.isUserPhoto = true;
       const autoRh = getSmartAutoRh();
       document.getElementById("sceneTitle").textContent = meta.name;
-      document.getElementById("sceneNoteInline").textContent = `Auto-Sense: ${autoD.label} (${autoD.distKm} km) · ${autoRh.rh}% RH (${autoRh.source})`;
+      document.getElementById("sceneNoteInline").textContent = `Auto-Sync: ${autoD.label} (${autoD.distKm} km) · ${autoRh.rh}% RH (${autoRh.source})`;
       state.rh = autoRh.rh; state.distKm = autoD.distKm;
       state.sceneLabel = autoD.label;
       state.distSource = autoD.source;
       state.rhSource = autoRh.source;
       document.getElementById("rhSlider").value = state.rh;
       document.getElementById("distSlider").value = state.distKm;
+      syncLiveGpsRh(true);
     }
     if (!instant) triggerScanSweep();
     renderAll(instant);
@@ -2491,6 +2494,8 @@ function captureWebcamFrame() {
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+  // Silent background Auto-Sync GPS RH (caches for offline use, zero manual clicks!)
+  setTimeout(() => syncLiveGpsRh(true), 900);
 })();
 </script>
 </body>

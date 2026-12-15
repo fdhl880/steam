@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>HazeLens — Optical Air Quality Instrument</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0F172A" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -614,16 +616,112 @@
   .g-row strong { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); }
   .g-row span { display: block; font-size: 12px; color: var(--muted); line-height: 1.38; margin-top: 1px; }
 
-  /* ---- Interactive Instrument Calibration Bar + Live Hänel Curve ---- */
-  .instrument-bar {
-    margin-top: 26px;
-    padding: 20px 24px;
+  /* ---- Zero-Effort Auto-Sense Bar + Collapsible Pro Calibration Drawer ---- */
+  .autosense-shell {
+    margin-top: 24px;
     border-radius: 22px;
     background: var(--glass);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--hairline);
     box-shadow: 0 12px 30px -14px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+  }
+  .autosense-top {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .as-pills {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .as-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .as-badge .as-live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #4ADE80;
+    animation: pulseDot 2.2s ease-in-out infinite;
+  }
+  .as-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid var(--hairline);
+    font-size: 12px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .as-chip strong { color: var(--ink); font-weight: 700; }
+  .as-chip em {
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--green);
+    background: #DCFCE7;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .as-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .as-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline-strong);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s var(--spring);
+    white-space: nowrap;
+  }
+  .as-btn:hover { background: #FFFFFF; transform: translateY(-1px); }
+  .as-btn:active { transform: scale(0.96); }
+  .as-btn.open { background: #0F172A; color: #FFFFFF; border-color: #0F172A; }
+  .as-btn svg.chev { transition: transform 0.28s var(--spring); }
+  .as-btn.open svg.chev { transform: rotate(180deg); }
+
+  .instrument-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.36s var(--spring);
+  }
+  .instrument-drawer.open { grid-template-rows: 1fr; }
+  .instrument-drawer-inner { overflow: hidden; }
+  .instrument-bar {
+    padding: 18px 22px 20px;
+    border-top: 1px solid var(--hairline);
+    background: rgba(255, 255, 255, 0.42);
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
     gap: 24px;
@@ -1020,7 +1118,12 @@
     .compare-strip { padding: 10px 12px; font-size: 11.5px; flex-wrap: wrap; }
     .human-summary { font-size: 13px; }
 
-    .instrument-bar { padding: 16px; border-radius: 18px; gap: 18px; }
+    .autosense-top { padding: 12px 13px; gap: 10px; }
+    .as-pills { width: 100%; gap: 7px; }
+    .as-chip { width: 100%; justify-content: space-between; font-size: 11.5px; padding: 6px 10px; }
+    .as-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .as-btn { justify-content: center; padding: 8px 8px; font-size: 11px; }
+    .instrument-bar { padding: 14px; gap: 16px; }
     .telemetry-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
     .tel-item strong { font-size: 13.5px; }
 
@@ -1210,45 +1313,69 @@
         </div>
       </div>
 
-      <!-- Interactive Optical Calibration Bar + Live Hänel f(RH) Curve -->
-      <div class="instrument-bar">
-        <div class="calib-group">
-          <div class="calib-top">
-            <span>Tropical Relative Humidity</span>
-            <strong class="num" id="rhLabel">74% · f(RH) 1.76×</strong>
+      <!-- Zero-Effort Auto-Sense Bar (100% Offline Pixel Depth + Hybrid Offline-First RH!) -->
+      <div class="autosense-shell">
+        <div class="autosense-top">
+          <div class="as-pills">
+            <span class="as-badge"><span class="as-live-dot"></span><span>Auto-Sense · Offline-First</span></span>
+            <span class="as-chip"><span>Horizon</span> <strong id="autoDistText">Distant Ridge · 3.0 km</strong> <em id="autoDistTag">Auto</em></span>
+            <span class="as-chip"><span>Humidity</span> <strong class="num" id="autoRhText">74% RH · 1.76×</strong> <em id="autoRhTag">Field</em></span>
           </div>
-          <div class="slider-row">
-            <input id="rhSlider" class="precision-slider" type="range" min="30" max="94" step="1" value="74" oninput="onParamsChanged()" />
-            <svg class="hanel-spark" viewBox="0 0 64 26" aria-label="Live Hanel f(RH) curve">
-              <path id="hanelPath" d="" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" />
-              <circle id="hanelDot" cx="44" cy="14" r="3.4" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.4" />
-            </svg>
-          </div>
-          <div class="micro-presets" id="rhPresets">
-            <button class="mp-btn" data-v="55" onclick="setRh(55)">55% Dry</button>
-            <button class="mp-btn" data-v="74" onclick="setRh(74)">74% Coast</button>
-            <button class="mp-btn" data-v="84" onclick="setRh(84)">84% Medan</button>
-            <button class="mp-btn" data-v="92" onclick="setRh(92)">92% Humid</button>
+          <div class="as-actions">
+            <button class="as-btn" id="gpsSyncBtn" onclick="syncLiveGpsRh()" title="Optional GPS live humidity (cached for offline use)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+              <span id="gpsBtnLabel">Sync GPS RH</span>
+            </button>
+            <button class="as-btn" id="tuneToggleBtn" onclick="toggleTuneDrawer()">
+              <span>Manual Tune</span>
+              <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
           </div>
         </div>
 
-        <div class="calib-group">
-          <div class="calib-top">
-            <span>Horizon Landmark Distance</span>
-            <strong class="num" id="distLabel">3.00 km</strong>
-          </div>
-          <div class="slider-row">
-            <input id="distSlider" class="precision-slider" type="range" min="0.25" max="6.00" step="0.05" value="3.00" oninput="onParamsChanged()" />
-          </div>
-          <div class="micro-presets" id="distPresets">
-            <button class="mp-btn" data-v="0.3" onclick="setDist(0.30)">0.3 km Yard</button>
-            <button class="mp-btn" data-v="0.7" onclick="setDist(0.70)">0.7 km Medan</button>
-            <button class="mp-btn" data-v="1.4" onclick="setDist(1.40)">1.4 km Port</button>
-            <button class="mp-btn" data-v="3" onclick="setDist(3.00)">3.0 km Ridge</button>
+        <div class="instrument-drawer" id="tuneDrawer">
+          <div class="instrument-drawer-inner">
+            <div class="instrument-bar">
+              <div class="calib-group">
+                <div class="calib-top">
+                  <span>Tropical Relative Humidity</span>
+                  <strong class="num" id="rhLabel">74% · f(RH) 1.76×</strong>
+                </div>
+                <div class="slider-row">
+                  <input id="rhSlider" class="precision-slider" type="range" min="30" max="94" step="1" value="74" oninput="onParamsChanged(true)" />
+                  <svg class="hanel-spark" viewBox="0 0 64 26" aria-label="Live Hanel f(RH) curve">
+                    <path id="hanelPath" d="" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" />
+                    <circle id="hanelDot" cx="44" cy="14" r="3.4" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.4" />
+                  </svg>
+                </div>
+                <div class="micro-presets" id="rhPresets">
+                  <button class="mp-btn" data-v="55" onclick="setRh(55)">55% Dry</button>
+                  <button class="mp-btn" data-v="74" onclick="setRh(74)">74% Coast</button>
+                  <button class="mp-btn" data-v="84" onclick="setRh(84)">84% Medan</button>
+                  <button class="mp-btn" data-v="92" onclick="setRh(92)">92% Humid</button>
+                </div>
+              </div>
+
+              <div class="calib-group">
+                <div class="calib-top">
+                  <span>Horizon Landmark Distance</span>
+                  <strong class="num" id="distLabel">3.00 km</strong>
+                </div>
+                <div class="slider-row">
+                  <input id="distSlider" class="precision-slider" type="range" min="0.25" max="6.00" step="0.05" value="3.00" oninput="onParamsChanged(true)" />
+                </div>
+                <div class="micro-presets" id="distPresets">
+                  <button class="mp-btn" data-v="0.35" onclick="setDist(0.35,'School Yard')">School Yard · 0.35 km</button>
+                  <button class="mp-btn" data-v="0.7" onclick="setDist(0.70,'City Skyline')">City · 0.7 km</button>
+                  <button class="mp-btn" data-v="1.4" onclick="setDist(1.40,'Open Harbor')">Harbor · 1.4 km</button>
+                  <button class="mp-btn" data-v="3" onclick="setDist(3.00,'Distant Ridge')">Coast/Hills · 3 km</button>
+                </div>
+              </div>
+
+              <div class="telemetry-strip" id="telemetryStrip"></div>
+            </div>
           </div>
         </div>
-
-        <div class="telemetry-strip" id="telemetryStrip"></div>
       </div>
 
       <!-- 100% Real Unedited Smartphone Photos Gallery (ZERO FAKE IMAGES!) -->
@@ -1978,6 +2105,10 @@ function renderAll(instant) {
 
   document.getElementById("rhLabel").textContent = `${state.rh}% · f(RH) ${res.fRh.toFixed(2)}×`;
   document.getElementById("distLabel").textContent = `${state.distKm.toFixed(2)} km`;
+  document.getElementById("autoDistText").textContent = `${state.sceneLabel || "Horizon"} · ${state.distKm.toFixed(2)} km`;
+  document.getElementById("autoDistTag").textContent = state.distSource || "Auto";
+  document.getElementById("autoRhText").textContent = `${state.rh}% RH · ${res.fRh.toFixed(2)}×`;
+  document.getElementById("autoRhTag").textContent = state.rhSource || "Auto";
   syncSlidersUi();
 
   const isV2 = state.version === 2;
@@ -2002,6 +2133,117 @@ function renderAll(instant) {
   document.getElementById("labV2Meta").textContent = `t_ROI ${res.tAnchor.toFixed(3)} · f(RH) ${res.fRh.toFixed(2)}×`;
 }
 
+/* ---- 100% OFFLINE Auto-Sense: Horizon Distance Classifier + Equatorial Diurnal RH Model ---- */
+function autoEstimateHorizonDepth(imgData) {
+  const d = imgData.data;
+  let sumGx = 0, sumGy = 0, cntMid = 0, darkUpper = 0, cntUpper = 0, blueWater = 0, cntWater = 0;
+  for (let y = 40; y < 96; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = (y * W + x) * 4;
+      const lum = (0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]) / 255;
+      if (lum < 0.35) darkUpper++;
+      cntUpper++;
+    }
+  }
+  for (let y = 95; y < 165; y++) {
+    for (let x = 0; x < W - 1; x++) {
+      const k = (y * W + x) * 4, kx = k + 4, ky = ((y + 1) * W + x) * 4;
+      const l0 = (0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]) / 255;
+      const lx = (0.299 * d[kx] + 0.587 * d[kx + 1] + 0.114 * d[kx + 2]) / 255;
+      const ly = (0.299 * d[ky] + 0.587 * d[ky + 1] + 0.114 * d[ky + 2]) / 255;
+      sumGx += Math.abs(lx - l0);
+      sumGy += Math.abs(ly - l0);
+      cntMid++;
+    }
+  }
+  for (let y = 115; y < 175; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = (y * W + x) * 4;
+      const r = d[k] / 255, g = d[k + 1] / 255, b = d[k + 2] / 255;
+      if (b > r + 0.04 && g > r + 0.02) blueWater++;
+      cntWater++;
+    }
+  }
+  const midGx = sumGx / Math.max(1, cntMid);
+  const midGy = sumGy / Math.max(1, cntMid);
+  const hvRatio = midGx / Math.max(1e-5, midGy);
+  const upperDark = darkUpper / Math.max(1, cntUpper);
+  const waterFrac = blueWater / Math.max(1, cntWater);
+
+  if (waterFrac > 0.52 && hvRatio < 0.62) return { distKm: 3.00, label: "Open Coast / Ridge", source: "Auto CV" };
+  if (midGx < 0.033 && upperDark < 0.10) return { distKm: 1.40, label: "Open Field / Harbor", source: "Auto CV" };
+  if (upperDark > 0.28 || midGx > 0.068) return { distKm: 0.35, label: "School Yard / Trees", source: "Auto CV" };
+  return { distKm: 0.70, label: "City Skyline", source: "Auto CV" };
+}
+
+function offlineTropicalRhEstimate() {
+  // Equatorial Indonesia diurnal solar RH curve (BMKG Sumatra/Java baseline: ~88% dawn -> ~71% afternoon)
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  const est = Math.round(80 + 9 * Math.cos(((h - 4.5) * 2 * Math.PI) / 24));
+  return Math.min(90, Math.max(68, est));
+}
+
+function getSmartAutoRh() {
+  try {
+    const raw = localStorage.getItem("hazelens_cached_rh");
+    if (raw) {
+      const obj = JSON.parse(raw);
+      if (obj && Number.isFinite(obj.rh) && (Date.now() - obj.ts) < 6 * 3600 * 1000) {
+        return { rh: Math.round(obj.rh), source: "Cached GPS" };
+      }
+    }
+  } catch (_) {}
+  return { rh: offlineTropicalRhEstimate(), source: "Offline Clock" };
+}
+
+async function syncLiveGpsRh() {
+  const lbl = document.getElementById("gpsBtnLabel");
+  if (!navigator.onLine) {
+    const off = getSmartAutoRh();
+    state.rh = off.rh; state.rhSource = off.source;
+    document.getElementById("rhSlider").value = off.rh;
+    lbl.textContent = "Offline Mode";
+    renderAll(false);
+    setTimeout(() => { lbl.textContent = "Sync GPS RH"; }, 2200);
+    return;
+  }
+  lbl.textContent = "Locating...";
+  try {
+    const pos = await new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error("No GPS"));
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 6500, maximumAge: 300000 });
+    });
+    const lat = pos.coords.latitude.toFixed(4), lon = pos.coords.longitude.toFixed(4);
+    const resp = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=relative_humidity_2m`);
+    const json = await resp.json();
+    const liveRh = Math.round(json && json.current && json.current.relative_humidity_2m);
+    if (!Number.isFinite(liveRh)) throw new Error("No RH");
+    state.rh = Math.min(94, Math.max(30, liveRh));
+    state.rhSource = "GPS Live";
+    document.getElementById("rhSlider").value = state.rh;
+    try { localStorage.setItem("hazelens_cached_rh", JSON.stringify({ rh: state.rh, ts: Date.now() })); } catch (_) {}
+    lbl.textContent = `Synced ${state.rh}%`;
+    triggerScanSweep();
+    renderAll(false);
+    setTimeout(() => { lbl.textContent = "Sync GPS RH"; }, 2600);
+  } catch (_) {
+    const off = getSmartAutoRh();
+    state.rh = off.rh; state.rhSource = off.source;
+    document.getElementById("rhSlider").value = off.rh;
+    lbl.textContent = `${off.source} ${off.rh}%`;
+    renderAll(false);
+    setTimeout(() => { lbl.textContent = "Sync GPS RH"; }, 2400);
+  }
+}
+
+function toggleTuneDrawer(forceOpen) {
+  const dr = document.getElementById("tuneDrawer");
+  const btn = document.getElementById("tuneToggleBtn");
+  const next = typeof forceOpen === "boolean" ? forceOpen : !dr.classList.contains("open");
+  dr.classList.toggle("open", next);
+  btn.classList.toggle("open", next);
+}
+
 function loadImageToEngine(srcUrl, meta, instant) {
   const img = new Image();
   img.onload = () => {
@@ -2013,12 +2255,28 @@ function loadImageToEngine(srcUrl, meta, instant) {
     else if (sa < ta) { sh = img.width / ta; sy = (img.height - sh) * 0.42; }
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
     state.imgData = ctx.getImageData(0, 0, W, H);
-    if (meta) {
+
+    // Run 100% Offline Pixel-Geometry Auto-Depth estimator on every photo!
+    const autoD = autoEstimateHorizonDepth(state.imgData);
+    if (meta && !meta.autoSense) {
       document.getElementById("sceneTitle").textContent = meta.name;
       document.getElementById("sceneNoteInline").textContent = meta.subtitle || meta.note;
       state.rh = meta.rh; state.distKm = meta.distKm;
+      state.sceneLabel = autoD.label;
+      state.distSource = "Auto CV";
+      state.rhSource = "Field Photo";
       document.getElementById("rhSlider").value = meta.rh;
       document.getElementById("distSlider").value = meta.distKm;
+    } else if (meta && meta.autoSense) {
+      const autoRh = getSmartAutoRh();
+      document.getElementById("sceneTitle").textContent = meta.name;
+      document.getElementById("sceneNoteInline").textContent = `Auto-Sense: ${autoD.label} (${autoD.distKm} km) · ${autoRh.rh}% RH (${autoRh.source})`;
+      state.rh = autoRh.rh; state.distKm = autoD.distKm;
+      state.sceneLabel = autoD.label;
+      state.distSource = autoD.source;
+      state.rhSource = autoRh.source;
+      document.getElementById("rhSlider").value = state.rh;
+      document.getElementById("distSlider").value = state.distKm;
     }
     if (!instant) triggerScanSweep();
     renderAll(instant);
@@ -2052,11 +2310,17 @@ function setLayer(layer) {
   renderAll(true);
 }
 
-function setRh(v) { document.getElementById("rhSlider").value = v; onParamsChanged(); }
-function setDist(v) { document.getElementById("distSlider").value = v; onParamsChanged(); }
-function onParamsChanged() {
+function setRh(v) { document.getElementById("rhSlider").value = v; state.rhSource = "Manual"; onParamsChanged(true); }
+function setDist(v, lbl) {
+  document.getElementById("distSlider").value = v;
+  if (lbl) state.sceneLabel = lbl;
+  state.distSource = "Manual";
+  onParamsChanged(true);
+}
+function onParamsChanged(manual) {
   state.rh = parseInt(document.getElementById("rhSlider").value, 10);
   state.distKm = parseFloat(document.getElementById("distSlider").value);
+  if (manual) { state.rhSource = "Manual"; state.distSource = "Manual"; }
   renderAll(false);
 }
 
@@ -2144,8 +2408,7 @@ document.getElementById("fileInput").addEventListener("change", e => {
     document.querySelectorAll(".film-tile").forEach(el => el.classList.remove("active"));
     loadImageToEngine(ev.target.result, {
       name: f.name.replace(/\.[^.]+$/, ""),
-      subtitle: "Live uploaded smartphone photo · Analyzed 100% locally on-device",
-      rh: state.rh, distKm: state.distKm
+      autoSense: true
     }, false);
     switchView("inspect");
   };
@@ -2184,8 +2447,7 @@ function captureWebcamFrame() {
   document.querySelectorAll(".film-tile").forEach(el => el.classList.remove("active"));
   loadImageToEngine(url, {
     name: "Live Camera Capture",
-    subtitle: "Captured directly from your device camera · Offline physics",
-    rh: state.rh, distKm: state.distKm
+    autoSense: true
   }, false);
   switchView("inspect");
 }
@@ -2225,6 +2487,10 @@ function captureWebcamFrame() {
   }
   renderBenchTable("ALL");
   setTimeout(positionNavSlider, 60);
+  if (new URLSearchParams(window.location.search).get("tune") === "1") toggleTuneDrawer(true);
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
 })();
 </script>
 </body>

@@ -1,0 +1,10 @@
+{
+  "name": "HazeLens — Optical PM2.5 Instrument",
+  "short_name": "HazeLens",
+  "description": "Zero-sensor smartphone optical PM2.5 & Karhutla air-quality estimator with 100% offline physics and Zero-Effort Auto-Sense.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#E4F1FA",
+  "theme_color": "#0F172A",
+  "icons": []
+}

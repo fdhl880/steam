@@ -2205,22 +2205,41 @@ async function syncLiveGpsRh(silentBackground) {
     return;
   }
   try {
-    const pos = await new Promise((resolve, reject) => {
-      if (!navigator.geolocation) return reject(new Error("No GPS"));
-      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5500, maximumAge: 600000 });
-    });
-    const lat = pos.coords.latitude.toFixed(4), lon = pos.coords.longitude.toFixed(4);
-    const resp = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=relative_humidity_2m`);
+    let lat = null, lon = null, cityLabel = "GPS";
+    // Tier 1: Try exact browser GPS quickly (only if user triggers or already granted)
+    if (!silentBackground && navigator.geolocation) {
+      try {
+        const pos = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 4500, maximumAge: 600000 });
+        });
+        lat = pos.coords.latitude;
+        lon = pos.coords.longitude;
+        cityLabel = "GPS";
+      } catch (_) {}
+    }
+    // Tier 2: Zero-Popup Coarse City GeoJS (works automatically without annoying GPS popups!)
+    if (lat === null || lon === null) {
+      const geoResp = await fetch("https://get.geojs.io/v1/ip/geo.json");
+      const geo = await geoResp.json();
+      const parsedLat = parseFloat(geo && geo.latitude);
+      const parsedLon = parseFloat(geo && geo.longitude);
+      if (Number.isFinite(parsedLat) && Number.isFinite(parsedLon)) {
+        lat = parsedLat; lon = parsedLon;
+        cityLabel = (geo.city && String(geo.city).trim()) ? String(geo.city).trim() : "Local";
+      }
+    }
+    if (lat === null || lon === null) throw new Error("No coordinates");
+
+    const resp = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=relative_humidity_2m`);
     const json = await resp.json();
     const liveRh = Math.round(json && json.current && json.current.relative_humidity_2m);
     if (!Number.isFinite(liveRh)) throw new Error("No RH");
     const clamped = Math.min(94, Math.max(30, liveRh));
-    try { localStorage.setItem("hazelens_cached_rh", JSON.stringify({ rh: clamped, ts: Date.now() })); } catch (_) {}
-    if (badge) badge.textContent = `Auto-Sync · GPS ${clamped}%`;
-    // Apply immediately when user is scanning their own photo or tapped Humidity chip!
+    try { localStorage.setItem("hazelens_cached_rh", JSON.stringify({ rh: clamped, city: cityLabel, ts: Date.now() })); } catch (_) {}
+    if (badge) badge.textContent = `Auto-Sync · ${cityLabel} ${clamped}%`;
     if (!silentBackground || state.isUserPhoto) {
       state.rh = clamped;
-      state.rhSource = "GPS Live";
+      state.rhSource = `Live · ${cityLabel}`;
       document.getElementById("rhSlider").value = clamped;
       if (!silentBackground) triggerScanSweep();
       renderAll(false);
